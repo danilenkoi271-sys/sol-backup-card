@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, canvasToGray, drawBack, drawFront, newCardCanvas } from "../lib/cardDraw";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, STYLES, canvasToGray, drawBack, drawFront, newCardCanvas, type CardStyle } from "../lib/cardDraw";
 import { detectCard, encodeCard } from "../lib/ring";
 import { addressOf, isValidPhrase, newPhrase, normalizePhrase, type PathCode } from "../lib/mnemonic";
 import { downloadCanvas } from "../lib/util";
@@ -17,7 +17,8 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [bits, setBits] = useState<Uint8Array>(DEMO);
+  const [style, setStyle] = useState<CardStyle>("holo");
+  const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,16 +27,21 @@ export default function Studio() {
   const words = normalizePhrase(phrase).split(" ").filter(Boolean).length;
   const valid = isValidPhrase(phrase);
   const address = valid ? addressOf(phrase, path) : "";
+  // the pattern is computed from the phrase: it redraws as you type, and is final once the phrase is valid
+  const live = useMemo(() => (valid ? encodeCard({ phrase: normalizePhrase(phrase), path }) : null), [valid, phrase, path]);
+  const bits = madeBits ?? live ?? DEMO;
 
   useEffect(() => {
     let live = true;
     loadFonts().then(() => {
       if (!live) return;
-      if (front.current) drawFront(front.current);
-      if (back.current) drawBack(back.current, { bits });
+      if (front.current) drawFront(front.current, style);
+      if (back.current) drawBack(back.current, { bits, style });
     });
     return () => { live = false; };
-  }, [bits]);
+  }, [bits, style]);
+
+  useEffect(() => { if (valid && !made) setFlipped(true); }, [valid]); // eslint-disable-line
 
   async function make() {
     setError(""); setBusy(true);
@@ -43,10 +49,10 @@ export default function Studio() {
       await loadFonts();
       const b = encodeCard({ phrase: normalizePhrase(phrase), path });
       const probe = newCardCanvas();
-      drawBack(probe, { bits: b });
+      drawBack(probe, { bits: b, style });
       const d = detectCard(canvasToGray(probe), probe.width, probe.height);
       const ok = !!d?.decoded && d.card!.phrase === normalizePhrase(phrase) && d.card!.path === path;
-      setBits(b);
+      setMadeBits(b);
       setMade({ address, ok, words });
       setFlipped(true);
       setPhrase(""); // the phrase doesn't stay on this page
@@ -64,6 +70,12 @@ export default function Studio() {
           <div className="flip-face"><canvas ref={front} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
           <div className="flip-face back"><canvas ref={back} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
         </div>
+      </div>
+
+      <div className="flex justify-center gap-2">
+        {STYLES.map((s) => (
+          <button key={s.id} onClick={() => setStyle(s.id)} className={`rounded-full px-3.5 py-1.5 text-xs transition ${style === s.id ? "bg-white/12 text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</button>
+        ))}
       </div>
 
       {!made ? (
@@ -106,7 +118,7 @@ export default function Studio() {
           <p className="text-xs leading-relaxed text-white/40">
             300 dpi PNGs, 85.6 × 54 mm. Print the back at 100% with no scaling. The card is the key: whoever holds it, or a clear photo of it, can spend the wallet.
           </p>
-          <button className="btn-ghost w-full" onClick={() => { setMade(null); setBits(DEMO); setFlipped(false); }}>Start over</button>
+          <button className="btn-ghost w-full" onClick={() => { setMade(null); setMadeBits(null); setFlipped(false); }}>Start over</button>
         </div>
       )}
     </div>
