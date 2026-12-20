@@ -44,32 +44,41 @@ function textWidth(ctx: Ctx, text: string, spacing: number) {
   return w - spacing;
 }
 
-/** three slanted bars: my own recreation of the Solana mark */
-function logoPath(ctx: Ctx, x: number, y: number, w: number) {
-  const h = w * 0.155, gap = w * 0.085, s = w * 0.17;
-  ctx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const yy = y + i * (h + gap);
-    if (i % 2 === 0) { ctx.moveTo(x + s, yy); ctx.lineTo(x + w, yy); ctx.lineTo(x + w - s, yy + h); ctx.lineTo(x, yy + h); }
-    else { ctx.moveTo(x, yy); ctx.lineTo(x + w - s, yy); ctx.lineTo(x + w, yy + h); ctx.lineTo(x + s, yy + h); }
-    ctx.closePath();
-  }
+let frontPromise: Promise<HTMLImageElement> | null = null;
+/** the finished front design (public/card-front.png); the back reuses its artwork */
+export function loadFrontImage(): Promise<HTMLImageElement> {
+  frontPromise ??= new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = "/card-front.png";
+  });
+  return frontPromise;
 }
 
-/** the SOL logo, as on the front: black disc, white ring, Solana mark */
-function solCircle(ctx: Ctx, cx: number, cy: number, r: number) {
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = "#000"; ctx.fill();
-  ctx.lineWidth = r * 0.07; ctx.strokeStyle = "#fff"; ctx.stroke();
-  const w = r * 1.18, h = w * 0.635;
-  const x = cx - w / 2, y = cy - h / 2;
-  logoPath(ctx, x, y, w);
-  const g = ctx.createLinearGradient(x, y + h, x + w, y);
-  g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
-  ctx.fillStyle = g; ctx.fill();
+const ART_SCALE = 0.78; // the front design, shrunk so the ring has its own band around it
+const FEATHER_MM = 3.2;
+
+/** front artwork, scaled down and softly faded at the edges so it melts into the card */
+function drawArt(ctx: Ctx, front: HTMLImageElement) {
+  const w = CARD_W * ART_SCALE, h = CARD_H * ART_SCALE;
+  const x = (CARD_W - w) / 2, y = (CARD_H - h) / 2;
+  const pw = Math.round(w * PX_PER_MM), ph = Math.round(h * PX_PER_MM);
+  const off = document.createElement("canvas"); off.width = pw; off.height = ph;
+  const o = off.getContext("2d")!;
+  o.drawImage(front, 0, 0, pw, ph);
+  const mask = document.createElement("canvas"); mask.width = pw; mask.height = ph;
+  const m = mask.getContext("2d")!;
+  const f = FEATHER_MM * PX_PER_MM;
+  m.filter = `blur(${f / 2.2}px)`;
+  m.fillStyle = "#fff";
+  m.beginPath(); m.roundRect(f, f, pw - 2 * f, ph - 2 * f, f * 0.6); m.fill();
+  o.globalCompositeOperation = "destination-in";
+  o.drawImage(mask, 0, 0);
+  ctx.drawImage(off, x, y, w, h);
 }
 
-export interface BackOpts { bits: Uint8Array }
+export interface BackOpts { bits: Uint8Array; front?: HTMLImageElement | null }
 
 export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
   const ctx = c.getContext("2d")!;
@@ -81,15 +90,13 @@ export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
   ctx.textBaseline = "alphabetic";
   const cx = CARD_W / 2;
 
-  // very faint rings behind the centre (kept dim and inside the ring so the camera ignores them)
-  ctx.save();
-  ctx.beginPath(); ctx.rect(9, 9, CARD_W - 18, CARD_H - 18); ctx.clip();
-  ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 0.18;
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath(); ctx.arc(cx - 6 - i * 2.4, 27, 24 + i * 6, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx + 6 + i * 2.4, 27, 24 + i * 6, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.restore();
+  if (o.front) drawArt(ctx, o.front);
+
+  // address plate, over the artwork (left side, clear of the rings graphic)
+  const pw = 40.5, ph = 9.2, px = 12.4, py = 39;
+  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 2.2);
+  ctx.fillStyle = "rgba(26,26,26,0.94)"; ctx.fill();
+  ctx.lineWidth = 0.15; ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.stroke();
 
   // the ring: dashes and dots
   ctx.strokeStyle = "#fff"; ctx.lineWidth = LINE_T; ctx.lineCap = "round";
@@ -112,16 +119,15 @@ export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
     ctx.fill("evenodd");
   }
 
-  // centre
-  solCircle(ctx, cx, 20.6, 7.4);
+  // text in the plate
   ctx.fillStyle = "#fff"; ctx.textAlign = "left";
-  ctx.font = `800 3.6px ${FONT}`;
+  ctx.font = `800 3.5px ${FONT}`;
   const url = "paperwallet.online";
-  spacedL(ctx, url, cx - textWidth(ctx, url, -0.05) / 2, 36.4, -0.05);
-  ctx.fillStyle = "rgba(255,255,255,0.5)";
-  ctx.font = `500 1.6px ${FONT}`;
+  spacedL(ctx, url, px + 3.4, py + 4.5, -0.05);
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = `500 1.5px ${FONT}`;
   const hint = "Show the whole card to the camera";
-  spacedL(ctx, hint, cx - textWidth(ctx, hint, 0.1) / 2, 40.6, 0.1);
+  spacedL(ctx, hint, px + 3.4, py + 7.6, 0.1);
 }
 
 export function canvasToGray(c: HTMLCanvasElement) {
