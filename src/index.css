@@ -27,7 +27,13 @@ body { @apply bg-white font-display text-ink antialiased; font-feature-settings:
 .flip-inner.is-back { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-face.back { position: absolute; inset: 0; transform: rotateY(180deg); }
-.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; box-shadow: 0 30px 60px -28px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.12); }
+.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; filter: drop-shadow(0 26px 28px rgba(0,0,0,.30)); }
+.card-img { width: 100%; height: auto; display: block; filter: drop-shadow(0 26px 28px rgba(0,0,0,.30)); }
+
+.tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
+.floaty { animation: floaty 6s ease-in-out infinite; }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .floaty { animation: none; } .tilt { transition: none; } }
 
 .blur-idle { filter: blur(7px); transition: filter .25s; }
 textarea:focus.blur-idle, textarea.blur-idle:hover { filter: none; }

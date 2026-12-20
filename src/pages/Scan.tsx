@@ -128,7 +128,8 @@ export default function Scan() {
 
   return (
     <div className="mx-auto max-w-3xl pt-4 lg:pt-10">
-      <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[68px]">Scan your card.</h1>
+      <span className="inline-flex rounded-full bg-mist px-4 py-1.5 text-sm font-semibold">Get your words back</span>
+      <h1 className="mt-5 text-[46px] font-extrabold leading-[0.96] tracking-[-0.045em] sm:text-[68px]">Scan your card.</h1>
       <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate">
         Hold the back of your card up to the camera, with all four corner circles in view. Your words appear on screen.
       </p>
@@ -161,7 +162,7 @@ export default function Scan() {
           <p className="break-all font-mono text-sm font-medium">{result.address}</p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button className="btn flex-1" onClick={async () => { if (await copy(result.phrase)) setCopied(true); }}>{copied ? "Copied" : "Copy phrase"}</button>
-            <button className="btn-soft flex-1" onClick={reset}>Done</button>
+            <button className="btn-soft !bg-white flex-1" onClick={reset}>Done</button>
           </div>
           <p className="text-sm text-slate">Anyone who sees these words controls the wallet. Press Done when you've finished and the screen is cleared.</p>
         </div>
