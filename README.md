@@ -1,22 +1,23 @@
-# SOL Backup Card
+# Backup card
 
-Make (and read) an encrypted Solana backup-wallet card. 100% client-side — no backend, no database.
+A credit-card-sized paper backup for a Solana wallet. The seed phrase is printed as a ring of morse-style
+dashes around the edge of the card; the site reads the whole card with the camera and plays the phrase back.
 
-- `/`      **Card studio**: generates a wallet in the browser, encrypts the key with your passphrase, draws the card (front + back), self-checks it, exports 300 dpi PNGs.
-- `/scan`  **Decoder** (the tiny QR on the card points here): camera or photo upload → reads the dot panel → passphrase → wallet.
+- `/`      **make** — type your seed phrase (it stays in your browser), get the front/back PNGs (300 dpi, 85.6 × 54 mm).
+- `/scan`  **scan** — camera or photo upload. Outlines the card, lights up the ring, flies it into the middle and re-forms it as the words. (The tiny QR on the card opens this page.)
 
-## How the dots work
-passphrase → PBKDF2-SHA256 (600k rounds) → AES-256-GCM over the 32-byte seed → 77 bytes
-→ +16 bytes Reed–Solomon → 744 bits laid out on a 28×28 grid (bright dot = 1, faint ghost dot = 0),
-with four ring-shaped corner markers so the camera can un-skew the photo.
-The panel is ciphertext: without the passphrase it is indistinguishable from noise.
+## Format
+No passphrase: **the card is the key.** Entropy of the BIP-39 phrase (16 or 32 bytes) + 3 header bytes, plus 28 bytes of
+Reed–Solomon parity (survives ~14 damaged bytes), written as 504 bits onto two tracks of 0.8 mm slots (lit = 1).
+Four ring-shaped corner marks let the camera un-skew the card. Address derivation is SLIP-0010 ed25519,
+`m/44'/501'/0'/0'` (Phantom / Solflare / Backpack) or the older `m/44'/501'/0'`; the studio shows the address so you
+can compare it with your wallet before printing.
 
-## Run / deploy
+## Dev
 ```
 npm install
-npm run dev      # http://localhost:8080
-npm test         # reed-solomon + dot-code round-trips (skewed, rotated, noisy)
+npm run dev     # http://localhost:8080
+npm test
 npm run build
 ```
-Lovable: Vite + React + TypeScript + Tailwind, SPA routes `/` and `/scan`. Camera access needs HTTPS (Lovable's published URL is HTTPS).
-After publishing, open `/`, put the published `/scan` address in the "decoder site address" box, then create the card.
+Vite + React + TypeScript + Tailwind, no backend. The camera needs HTTPS (any published host).

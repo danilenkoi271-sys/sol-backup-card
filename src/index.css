@@ -3,7 +3,6 @@
 @import "@fontsource/space-grotesk/700.css";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/jetbrains-mono/700.css";
 
 @tailwind base;
 @tailwind components;
@@ -11,31 +10,22 @@
 
 :root { color-scheme: dark; }
 html, body, #root { min-height: 100%; }
-body {
-  @apply bg-sol-ink text-white font-display antialiased;
-  background-image:
-    radial-gradient(900px 500px at 8% -10%, rgba(153, 69, 255, 0.22), transparent 60%),
-    radial-gradient(800px 500px at 100% 0%, rgba(20, 241, 149, 0.12), transparent 60%);
-  background-attachment: fixed;
-}
+body { @apply bg-sol-ink font-display text-white antialiased; }
 
-.sol-text { background: linear-gradient(90deg, #9945ff, #4fd1e8 55%, #14f195); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.sol-btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold text-sol-ink transition active:scale-[.98] disabled:opacity-40 disabled:cursor-not-allowed; background: linear-gradient(90deg, #9945ff, #14f195); }
-.sol-btn:not(:disabled):hover { filter: brightness(1.1); }
-.ghost-btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white/90 transition hover:bg-white/10 disabled:opacity-40; }
-.field { @apply w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-white placeholder-white/30 outline-none transition focus:border-sol-green/60; }
-.label { @apply mb-1.5 block text-xs font-medium uppercase tracking-widest text-white/50; }
-.panel { @apply rounded-2xl border border-white/10 bg-sol-panel/80 p-5 backdrop-blur; }
+.sol-text { background: linear-gradient(90deg, #9945ff, #14f195); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn { @apply inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-medium text-sol-ink transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-30; background: linear-gradient(90deg, #9945ff, #14f195); }
+.btn:not(:disabled):hover { filter: brightness(1.12); }
+.btn-ghost { @apply inline-flex items-center justify-center rounded-full border border-white/15 px-5 py-3 text-sm text-white/80 transition hover:border-white/30 hover:text-white disabled:opacity-30; }
+.field { @apply w-full resize-none rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-[15px] leading-relaxed text-white outline-none transition placeholder:text-white/25 focus:border-white/30; }
 
-/* 3D flip */
 .flip { perspective: 1400px; }
-.flip-inner { position: relative; transition: transform .8s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+.flip-inner { position: relative; transition: transform .9s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
 .flip-inner.is-back { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-face.back { position: absolute; inset: 0; transform: rotateY(180deg); }
-.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; box-shadow: 0 30px 80px -20px rgba(153,69,255,.45), 0 0 0 1px rgba(255,255,255,.08); }
+.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; box-shadow: 0 30px 70px -25px rgba(153,69,255,.4), 0 0 0 1px rgba(255,255,255,.07); }
 
-@media print {
-  @page { size: A4; margin: 12mm; }
-  body { background: #fff !important; }
-}
+.blur-idle { filter: blur(7px); transition: filter .25s; }
+textarea:focus.blur-idle, textarea.blur-idle:hover { filter: none; }
+
+@media print { @page { size: A4; margin: 12mm; } body { background: #fff !important; } }
