@@ -182,33 +182,85 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
   ctx.textBaseline = "alphabetic";
 
   if (style === "solana") {
-    glow(ctx, 4, 0, 50, "rgba(153,69,255,0.62)");
-    glow(ctx, CARD_W - 2, CARD_H + 2, 46, "rgba(20,241,149,0.50)");
-    glow(ctx, CARD_W * 0.66, 2, 26, "rgba(0,194,255,0.20)");
-    // oversized mark, bleeding off the right edge
-    const bw = 76, bx = 47, by = -3.5;
-    const g = ctx.createLinearGradient(bx, by + 52, CARD_W + 4, by);
-    g.addColorStop(0, SOL_PURPLE); g.addColorStop(0.55, "#4FA8F0"); g.addColorStop(1, SOL_GREEN);
-    ctx.save(); ctx.shadowColor = "rgba(20,241,149,0.35)"; ctx.shadowBlur = 6;
-    logoPath(ctx, bx, by, bw); ctx.fillStyle = g; ctx.fill(); ctx.restore();
-    // glassy highlight across the bars
-    ctx.save(); logoPath(ctx, bx, by, bw); ctx.clip();
-    const sh = ctx.createLinearGradient(bx, by, bx + bw * 0.5, by + 50);
-    sh.addColorStop(0, "rgba(255,255,255,0.28)"); sh.addColorStop(0.5, "rgba(255,255,255,0)");
-    ctx.fillStyle = sh; ctx.fillRect(0, 0, CARD_W, CARD_H); ctx.restore();
-    // keep the left calm for the text
-    const fade = ctx.createLinearGradient(0, 0, 50, 0);
-    fade.addColorStop(0, "rgba(10,10,15,0.55)"); fade.addColorStop(1, "rgba(10,10,15,0)");
-    ctx.fillStyle = fade; ctx.fillRect(0, 0, 50, CARD_H);
-    drawCoin(ctx, 9.6, 9.6, 3.7);
-    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = `700 2.1px ${DISPLAY_FONT}`; ctx.textAlign = "left";
-    ctx.fillText("SOL", 14.6, 10.3);
-    ctx.fillStyle = "#fff"; ctx.font = `700 6.3px ${DISPLAY_FONT}`;
-    ctx.fillText("paperwallet", 5.6, 39.2);
-    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 1.65px ${MONO_FONT}`;
-    ctx.fillText("SOLANA BACKUP WALLET", 5.8, 44.6);
-    const lg = ctx.createLinearGradient(5.6, 0, 40, 0); lg.addColorStop(0, SOL_PURPLE); lg.addColorStop(1, SOL_GREEN);
-    ctx.fillStyle = lg; ctx.fillRect(5.8, 46.4, 34, 0.35);
+    const HZ = 30; // horizon
+    const rnd = rng(0x501a);
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, HZ);
+    sky.addColorStop(0, "#0E0524"); sky.addColorStop(0.75, "#241047"); sky.addColorStop(1, "#3A1673");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, CARD_W, HZ);
+    glow(ctx, 6, 2, 40, "rgba(153,69,255,0.55)");
+    glow(ctx, CARD_W - 6, 6, 32, "rgba(0,194,255,0.22)");
+    // floor
+    const floor = ctx.createLinearGradient(0, HZ, 0, CARD_H);
+    floor.addColorStop(0, "#14082B"); floor.addColorStop(1, "#05030A");
+    ctx.fillStyle = floor; ctx.fillRect(0, HZ, CARD_W, CARD_H - HZ);
+    // speed streaks + stars in the sky
+    for (let i = 0; i < 9; i++) {
+      const x = rnd() * CARD_W, y = 2 + rnd() * (HZ - 8), len = 10 + rnd() * 22;
+      const g = ctx.createLinearGradient(x, y, x + len, y - len * 0.36);
+      g.addColorStop(0, "rgba(153,69,255,0)"); g.addColorStop(1, i % 2 ? "rgba(20,241,149,0.55)" : "rgba(190,140,255,0.55)");
+      ctx.strokeStyle = g; ctx.lineWidth = 0.16 + rnd() * 0.12; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y - len * 0.36); ctx.stroke();
+    }
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.5})`; ctx.fillRect(rnd() * CARD_W, rnd() * (HZ - 2), 0.22, 0.22); }
+    // horizon glow
+    const hg = ctx.createLinearGradient(0, HZ - 5, 0, HZ + 2.5);
+    hg.addColorStop(0, "rgba(20,241,149,0)"); hg.addColorStop(0.72, "rgba(20,241,149,0.55)"); hg.addColorStop(1, "rgba(153,69,255,0)");
+    ctx.fillStyle = hg; ctx.fillRect(0, HZ - 5, CARD_W, 7.5);
+    // neon perspective grid
+    ctx.save(); ctx.beginPath(); ctx.rect(0, HZ, CARD_W, CARD_H - HZ); ctx.clip();
+    const grid = ctx.createLinearGradient(0, HZ, 0, CARD_H);
+    grid.addColorStop(0, "rgba(20,241,149,0.95)"); grid.addColorStop(0.5, "rgba(120,110,255,0.8)"); grid.addColorStop(1, "rgba(153,69,255,0.9)");
+    ctx.strokeStyle = grid; ctx.shadowColor = "rgba(153,69,255,0.9)"; ctx.shadowBlur = 1.6; ctx.lineWidth = 0.17;
+    for (let i = -16; i <= 16; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 1.1, HZ); ctx.lineTo(cx + i * 11, CARD_H + 1); ctx.stroke(); }
+    for (let k = 0; k < 9; k++) { const y = HZ + (CARD_H - HZ) * Math.pow(k / 8.4, 2.1) + 0.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CARD_W, y); ctx.stroke(); }
+    ctx.restore();
+    // the mark, with a reflection in the floor
+    const mw = 34, mx = 46, my = 5;
+    const mh = mw * 0.155 * 3 + mw * 0.085 * 2;
+    const mg = ctx.createLinearGradient(mx, my + mh, mx + mw, my);
+    mg.addColorStop(0, SOL_PURPLE); mg.addColorStop(0.5, "#5B9BFF"); mg.addColorStop(1, SOL_GREEN);
+    ctx.save(); ctx.translate(0, HZ); ctx.scale(1, -0.55); ctx.translate(0, -HZ);
+    ctx.globalAlpha = 0.22; logoPath(ctx, mx, my, mw); ctx.fillStyle = mg; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = "rgba(20,241,149,0.75)"; ctx.shadowBlur = 5;
+    logoPath(ctx, mx - 0.5, my + 0.5, mw); ctx.strokeStyle = "rgba(190,140,255,0.55)"; ctx.lineWidth = 0.25; ctx.stroke(); // echo outline
+    logoPath(ctx, mx, my, mw); ctx.fillStyle = mg; ctx.fill(); ctx.restore();
+    ctx.save(); logoPath(ctx, mx, my, mw); ctx.clip();
+    const hl = ctx.createLinearGradient(mx, my, mx + mw * 0.6, my + mh);
+    hl.addColorStop(0, "rgba(255,255,255,0.35)"); hl.addColorStop(0.45, "rgba(255,255,255,0)");
+    ctx.fillStyle = hl; ctx.fillRect(0, 0, CARD_W, CARD_H); ctx.restore();
+    // backing for the text over the grid
+    const tb = ctx.createLinearGradient(0, 0, 54, 0);
+    tb.addColorStop(0, "rgba(5,3,10,0.88)"); tb.addColorStop(1, "rgba(5,3,10,0)");
+    ctx.fillStyle = tb; ctx.fillRect(0, HZ, 54, CARD_H - HZ);
+    // top-left: SOL coin
+    drawCoin(ctx, 9.4, 9.4, 3.7);
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `700 2.1px ${DISPLAY_FONT}`; ctx.textAlign = "left";
+    ctx.fillText("SOL", 14.4, 10.1);
+    // wordmark, stacked
+    ctx.fillStyle = "#fff"; ctx.font = `700 8.2px ${DISPLAY_FONT}`;
+    ctx.fillText("paper", 5.4, 22.6);
+    const wg = ctx.createLinearGradient(5, 0, 40, 0); wg.addColorStop(0, "#B07CFF"); wg.addColorStop(1, SOL_GREEN);
+    ctx.fillStyle = wg; ctx.fillText("wallet", 5.4, 30.4);
+    // under the horizon: small print + pills
+    ctx.fillStyle = "rgba(255,255,255,0.62)"; ctx.font = `500 1.55px ${MONO_FONT}`;
+    ctx.fillText("SEED PHRASE  ·  COLD STORAGE", 5.6, 41.2);
+    ctx.fillStyle = "rgba(20,241,149,0.9)"; ctx.fillText("◢  SOLANA  ·  ED25519", 5.6, 44.6);
+    const pill = (x: number, label: string, filled: boolean) => {
+      ctx.font = `700 1.5px ${MONO_FONT}`;
+      const w = ctx.measureText(label).width + 3.2;
+      rr(ctx, x - w, 42.6, w, 3.4, 1.7);
+      if (filled) { const g = ctx.createLinearGradient(x - w, 0, x, 0); g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN); ctx.fillStyle = g; ctx.fill(); ctx.fillStyle = INK; }
+      else { ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 0.15; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,0.85)"; }
+      ctx.fillText(label, x - w + 1.6, 44.7);
+      return w;
+    };
+    const w1 = pill(CARD_W - 5.5, "MAINNET", true);
+    pill(CARD_W - 5.5 - w1 - 1.4, "BACKUP", false);
+    // gradient frame
+    ctx.save(); ctx.shadowColor = "rgba(153,69,255,0.8)"; ctx.shadowBlur = 2.2;
+    rr(ctx, 1.5, 1.5, CARD_W - 3, CARD_H - 3, 3);
+    const fg = ctx.createLinearGradient(0, CARD_H, CARD_W, 0); fg.addColorStop(0, SOL_PURPLE); fg.addColorStop(1, SOL_GREEN);
+    ctx.strokeStyle = fg; ctx.lineWidth = 0.3; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore();
   }
 
   if (style === "minimal") {
