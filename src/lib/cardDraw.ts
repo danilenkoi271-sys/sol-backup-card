@@ -14,10 +14,13 @@ export const SOL_PURPLE = "#9945FF";
 export const SOL_GREEN = "#14F195";
 export const INK = "#0A0A0F";
 export const DISPLAY_FONT = '"Space Grotesk", system-ui, sans-serif';
+/** Revolut's own face (Aeonik) is a paid font, so this is the closest free geometric grotesque */
+export const REVOLUT_FONT = '"Figtree", "Space Grotesk", system-ui, sans-serif';
 export const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
 
-export type CardStyle = "centurion" | "platinum" | "violet" | "ivory" | "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
+export type CardStyle = "paper" | "centurion" | "platinum" | "violet" | "ivory" | "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
 export const STYLES: { id: CardStyle; label: string }[] = [
+  { id: "paper", label: "paper" },
   { id: "solana", label: "horizon" },
   { id: "sunset", label: "sunset" },
   { id: "circuit", label: "circuit" },
@@ -40,7 +43,7 @@ export function newCardCanvas(): HTMLCanvasElement {
   return c;
 }
 
-const BG: Record<CardStyle, string> = { centurion: "#0B0B0E", platinum: "#C9CBD3", violet: "#25104F", ivory: "#F3F2EE", solana: INK, sunset: "#0C0520", circuit: "#060910", aurora: "#07060C", warp: "#05030C", minimal: INK, terminal: "#04080A", holo: "#07070D" };
+const BG: Record<CardStyle, string> = { paper: "#000000", centurion: "#0B0B0E", platinum: "#C9CBD3", violet: "#25104F", ivory: "#F3F2EE", solana: INK, sunset: "#0C0520", circuit: "#060910", aurora: "#07060C", warp: "#05030C", minimal: INK, terminal: "#04080A", holo: "#07070D" };
 
 function begin(c: HTMLCanvasElement, style: CardStyle) {
   const ctx = c.getContext("2d")!;
@@ -319,10 +322,17 @@ function drawPhysical(ctx: Ctx, style: CardStyle, address?: string) {
 
 // ───────────────────────── FRONT ─────────────────────────
 
-export function drawFront(c: HTMLCanvasElement, style: CardStyle = "centurion", address?: string) {
+export function drawFront(c: HTMLCanvasElement, style: CardStyle = "paper", address?: string) {
   const ctx = begin(c, style);
   const cx = CARD_W / 2;
   ctx.textBaseline = "alphabetic";
+  if (style === "paper") {
+    // plain black, one word
+    ctx.fillStyle = "#fff"; ctx.font = `800 24px ${REVOLUT_FONT}`; ctx.textAlign = "left";
+    const w = (() => { let t = 0; for (const ch of "paper") t += ctx.measureText(ch).width - 0.55; return t + 0.55; })();
+    spacedL(ctx, "paper", cx - w / 2, 32.6, -0.55);
+    return;
+  }
   if (style === "centurion" || style === "platinum" || style === "violet" || style === "ivory") { drawPhysical(ctx, style, address); return; }
 
   if (style === "solana") {

@@ -8,7 +8,7 @@ const DEMO = encodeCard({ phrase: "abandon abandon abandon abandon abandon aband
 
 async function loadFonts() {
   try {
-    await Promise.all([document.fonts.load('500 20px "Space Grotesk"'), document.fonts.load('500 20px "JetBrains Mono"')]);
+    await Promise.all([document.fonts.load('500 20px "Space Grotesk"'), document.fonts.load('500 20px "JetBrains Mono"'), document.fonts.load('800 20px "Figtree"')]);
   } catch { /* system fonts */ }
 }
 
@@ -17,7 +17,7 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [style, setStyle] = useState<CardStyle>("solana");
+  const [style, setStyle] = useState<CardStyle>("paper");
   const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
