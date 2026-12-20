@@ -17,7 +17,7 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [style, setStyle] = useState<CardStyle>("holo");
+  const [style, setStyle] = useState<CardStyle>("solana");
   const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -36,12 +36,10 @@ export default function Studio() {
     loadFonts().then(() => {
       if (!live) return;
       if (front.current) drawFront(front.current, style);
-      if (back.current) drawBack(back.current, { bits, style });
+      if (back.current) drawBack(back.current, { bits });
     });
     return () => { live = false; };
   }, [bits, style]);
-
-  useEffect(() => { if (valid && !made) setFlipped(true); }, [valid]); // eslint-disable-line
 
   async function make() {
     setError(""); setBusy(true);
@@ -49,7 +47,7 @@ export default function Studio() {
       await loadFonts();
       const b = encodeCard({ phrase: normalizePhrase(phrase), path });
       const probe = newCardCanvas();
-      drawBack(probe, { bits: b, style });
+      drawBack(probe, { bits: b });
       const d = detectCard(canvasToGray(probe), probe.width, probe.height);
       const ok = !!d?.decoded && d.card!.phrase === normalizePhrase(phrase) && d.card!.path === path;
       setMadeBits(b);
@@ -74,7 +72,7 @@ export default function Studio() {
 
       <div className="flex justify-center gap-2">
         {STYLES.map((s) => (
-          <button key={s.id} onClick={() => setStyle(s.id)} className={`rounded-full px-3.5 py-1.5 text-xs transition ${style === s.id ? "bg-white/12 text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</button>
+          <button key={s.id} onClick={() => { setStyle(s.id); setFlipped(false); }} className={`rounded-full px-3.5 py-1.5 text-xs transition ${style === s.id ? "bg-white/12 text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</button>
         ))}
       </div>
 

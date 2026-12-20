@@ -16,8 +16,9 @@ export const INK = "#0A0A0F";
 export const DISPLAY_FONT = '"Space Grotesk", system-ui, sans-serif';
 export const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
 
-export type CardStyle = "minimal" | "terminal" | "holo" | "ripple";
+export type CardStyle = "solana" | "minimal" | "terminal" | "holo" | "ripple";
 export const STYLES: { id: CardStyle; label: string }[] = [
+  { id: "solana", label: "solana" },
   { id: "holo", label: "holo" },
   { id: "terminal", label: "terminal" },
   { id: "ripple", label: "ripple" },
@@ -33,7 +34,7 @@ export function newCardCanvas(): HTMLCanvasElement {
   return c;
 }
 
-const BG: Record<CardStyle, string> = { minimal: INK, terminal: "#04080A", holo: "#07070D", ripple: "#08080E" };
+const BG: Record<CardStyle, string> = { solana: INK, minimal: INK, terminal: "#04080A", holo: "#07070D", ripple: "#08080E" };
 
 function begin(c: HTMLCanvasElement, style: CardStyle) {
   const ctx = c.getContext("2d")!;
@@ -105,6 +106,18 @@ function drawMark(ctx: Ctx, x: number, y: number, w: number, style: CardStyle) {
   }
 }
 
+function drawCoin(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(10,10,15,0.88)"; ctx.fill();
+  const g = ctx.createLinearGradient(x - r, y + r, x + r, y - r);
+  g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
+  ctx.lineWidth = r * 0.14; ctx.strokeStyle = g; ctx.stroke();
+  const w = r * 1.15;
+  const h = logoPath(ctx, x - w / 2, y - r * 0.4, w);
+  void h;
+  ctx.fillStyle = g; ctx.fill();
+}
+
 function spaced(ctx: Ctx, text: string, cx: number, y: number, spacing: number) {
   const ws = [...text].map((ch) => ctx.measureText(ch).width + spacing);
   const total = ws.reduce((a, b) => a + b, 0) - spacing;
@@ -168,6 +181,36 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
   const cx = CARD_W / 2;
   ctx.textBaseline = "alphabetic";
 
+  if (style === "solana") {
+    glow(ctx, 4, 0, 50, "rgba(153,69,255,0.62)");
+    glow(ctx, CARD_W - 2, CARD_H + 2, 46, "rgba(20,241,149,0.50)");
+    glow(ctx, CARD_W * 0.66, 2, 26, "rgba(0,194,255,0.20)");
+    // oversized mark, bleeding off the right edge
+    const bw = 76, bx = 47, by = -3.5;
+    const g = ctx.createLinearGradient(bx, by + 52, CARD_W + 4, by);
+    g.addColorStop(0, SOL_PURPLE); g.addColorStop(0.55, "#4FA8F0"); g.addColorStop(1, SOL_GREEN);
+    ctx.save(); ctx.shadowColor = "rgba(20,241,149,0.35)"; ctx.shadowBlur = 6;
+    logoPath(ctx, bx, by, bw); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    // glassy highlight across the bars
+    ctx.save(); logoPath(ctx, bx, by, bw); ctx.clip();
+    const sh = ctx.createLinearGradient(bx, by, bx + bw * 0.5, by + 50);
+    sh.addColorStop(0, "rgba(255,255,255,0.28)"); sh.addColorStop(0.5, "rgba(255,255,255,0)");
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, CARD_W, CARD_H); ctx.restore();
+    // keep the left calm for the text
+    const fade = ctx.createLinearGradient(0, 0, 50, 0);
+    fade.addColorStop(0, "rgba(10,10,15,0.55)"); fade.addColorStop(1, "rgba(10,10,15,0)");
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, 50, CARD_H);
+    drawCoin(ctx, 9.6, 9.6, 3.7);
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = `700 2.1px ${DISPLAY_FONT}`; ctx.textAlign = "left";
+    ctx.fillText("SOL", 14.6, 10.3);
+    ctx.fillStyle = "#fff"; ctx.font = `700 6.3px ${DISPLAY_FONT}`;
+    ctx.fillText("paperwallet", 5.6, 39.2);
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 1.65px ${MONO_FONT}`;
+    ctx.fillText("SOLANA BACKUP WALLET", 5.8, 44.6);
+    const lg = ctx.createLinearGradient(5.6, 0, 40, 0); lg.addColorStop(0, SOL_PURPLE); lg.addColorStop(1, SOL_GREEN);
+    ctx.fillStyle = lg; ctx.fillRect(5.8, 46.4, 34, 0.35);
+  }
+
   if (style === "minimal") {
     glow(ctx, cx - 8, CARD_H / 2 - 4, 30, "rgba(153,69,255,0.22)");
     glow(ctx, cx + 10, CARD_H / 2 + 2, 28, "rgba(20,241,149,0.12)");
@@ -217,6 +260,9 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
     tg.addColorStop(0, "#E4CCFF"); tg.addColorStop(0.5, "#FFFFFF"); tg.addColorStop(1, "#BFFFE6");
     ctx.fillStyle = tg; ctx.font = `500 4.8px ${DISPLAY_FONT}`;
     spaced(ctx, "paperwallet", cx, 41.2, 0.5);
+    drawCoin(ctx, CARD_W - 9.5, CARD_H - 9.5, 3.6);
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `700 1.6px ${MONO_FONT}`; ctx.textAlign = "center";
+    ctx.fillText("SOL", CARD_W - 9.5, CARD_H - 3.9); ctx.textAlign = "left";
   }
 
   if (style === "ripple") {
@@ -230,32 +276,22 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
     drawMark(ctx, cx - 7, 17, 14, style);
     ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `500 3.6px ${DISPLAY_FONT}`;
     spaced(ctx, "paperwallet", cx, 38.6, 0.3);
+    drawCoin(ctx, CARD_W - 9.5, CARD_H - 9.5, 3.6);
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `700 1.6px ${MONO_FONT}`; ctx.textAlign = "center";
+    ctx.fillText("SOL", CARD_W - 9.5, CARD_H - 3.9); ctx.textAlign = "left";
   }
 }
 
 // ───────────────────────── BACK ─────────────────────────
 
-export interface BackOpts { bits: Uint8Array; style?: CardStyle }
+export interface BackOpts { bits: Uint8Array }
 
+/** the back is always the original look: it has to read cleanly on camera */
 export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
-  const style = o.style ?? "minimal";
+  const style: CardStyle = "minimal";
   const ctx = begin(c, style);
   const cx = CARD_W / 2;
   ctx.textBaseline = "alphabetic";
-
-  // quiet decoration, dim and clear of the ring
-  const inner = { x0: 9, y0: 9, x1: CARD_W - 9, y1: CARD_H - 9 };
-  if (style === "terminal") { hexRows(ctx, 0.07, inner); scanlines(ctx, 0.22); }
-  if (style === "holo") {
-    glow(ctx, cx - 14, CARD_H / 2 + 6, 26, "rgba(153,69,255,0.10)");
-    glow(ctx, cx + 14, CARD_H / 2 - 6, 24, "rgba(20,241,149,0.08)");
-    glow(ctx, cx, CARD_H / 2, 16, "rgba(0,229,255,0.06)");
-  }
-  if (style === "ripple") {
-    ctx.save(); ctx.beginPath(); ctx.rect(inner.x0, inner.y0, inner.x1 - inner.x0, inner.y1 - inner.y0); ctx.clip();
-    ripples(ctx, CARD_W - 16, CARD_H - 16, 0.09, false);
-    ctx.restore();
-  }
 
   // the ring: dashes & dots
   ctx.strokeStyle = ringPaint(ctx, style);
@@ -281,17 +317,10 @@ export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
 
   // centre: mark, the address, one line of instruction
   drawMark(ctx, cx - 4.5, 17, 9, style);
-  if (style === "terminal") {
-    ctx.fillStyle = "#D9FFEF"; ctx.font = `700 2.9px ${MONO_FONT}`;
-    spaced(ctx, "paperwallet.online", cx, 33.6, 0);
-    ctx.fillStyle = "rgba(34,247,164,0.55)"; ctx.font = `500 1.3px ${MONO_FONT}`;
-    spaced(ctx, "> show the whole card to the camera_", cx, 37.4, 0.1);
-  } else {
-    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `500 3.1px ${DISPLAY_FONT}`;
-    spaced(ctx, "paperwallet.online", cx, 33.6, 0.1);
-    ctx.fillStyle = "rgba(255,255,255,0.36)"; ctx.font = `500 1.3px ${MONO_FONT}`;
-    spaced(ctx, "show the whole card to the camera", cx, 37.4, 0.12);
-  }
+  ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `500 3.1px ${DISPLAY_FONT}`;
+  spaced(ctx, "paperwallet.online", cx, 33.6, 0.1);
+  ctx.fillStyle = "rgba(255,255,255,0.36)"; ctx.font = `500 1.3px ${MONO_FONT}`;
+  spaced(ctx, "show the whole card to the camera", cx, 37.4, 0.12);
 }
 
 export function canvasToGray(c: HTMLCanvasElement) {
