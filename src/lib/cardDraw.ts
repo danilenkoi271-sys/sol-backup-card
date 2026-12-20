@@ -4,7 +4,6 @@
 // so a camera reads it cleanly.
 
 import { CARD_W, CARD_H, LINE_T, MARKERS_MM, MARKER_R_IN, MARKER_R_OUT, runsOf } from "./ring";
-import { P_CENTER, P_PATH } from "./logo";
 
 export { CARD_W, CARD_H };
 export const DPI = 300;
@@ -45,20 +44,29 @@ function textWidth(ctx: Ctx, text: string, spacing: number) {
   return w - spacing;
 }
 
-/** the paper mark: black disc, gradient ring, white P */
-function pCircle(ctx: Ctx, cx: number, cy: number, r: number) {
+/** three slanted bars: my own recreation of the Solana mark */
+function logoPath(ctx: Ctx, x: number, y: number, w: number) {
+  const h = w * 0.155, gap = w * 0.085, s = w * 0.17;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const yy = y + i * (h + gap);
+    if (i % 2 === 0) { ctx.moveTo(x + s, yy); ctx.lineTo(x + w, yy); ctx.lineTo(x + w - s, yy + h); ctx.lineTo(x, yy + h); }
+    else { ctx.moveTo(x, yy); ctx.lineTo(x + w - s, yy); ctx.lineTo(x + w, yy + h); ctx.lineTo(x + s, yy + h); }
+    ctx.closePath();
+  }
+}
+
+/** the SOL logo, as on the front: black disc, white ring, Solana mark */
+function solCircle(ctx: Ctx, cx: number, cy: number, r: number) {
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fillStyle = "#000"; ctx.fill();
-  const g = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
+  ctx.lineWidth = r * 0.07; ctx.strokeStyle = "#fff"; ctx.stroke();
+  const w = r * 1.18, h = w * 0.635;
+  const x = cx - w / 2, y = cy - h / 2;
+  logoPath(ctx, x, y, w);
+  const g = ctx.createLinearGradient(x, y + h, x + w, y);
   g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
-  ctx.lineWidth = r * 0.098; ctx.strokeStyle = g; ctx.stroke();
-  const s = r * 0.025;
-  ctx.save();
-  ctx.translate(cx - P_CENTER[0] * s, cy - P_CENTER[1] * s);
-  ctx.scale(s, s);
-  ctx.fillStyle = "#fff";
-  ctx.fill(new Path2D(P_PATH), "evenodd");
-  ctx.restore();
+  ctx.fillStyle = g; ctx.fill();
 }
 
 export interface BackOpts { bits: Uint8Array }
@@ -105,7 +113,7 @@ export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
   }
 
   // centre
-  pCircle(ctx, cx, 20.6, 7.4);
+  solCircle(ctx, cx, 20.6, 7.4);
   ctx.fillStyle = "#fff"; ctx.textAlign = "left";
   ctx.font = `800 3.6px ${FONT}`;
   const url = "paperwallet.online";
