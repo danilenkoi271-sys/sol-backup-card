@@ -1,33 +1,35 @@
-@import "@fontsource/space-grotesk/400.css";
-@import "@fontsource/space-grotesk/500.css";
-@import "@fontsource/space-grotesk/700.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/500.css";
+@import "@fontsource/figtree/600.css";
 @import "@fontsource/figtree/700.css";
 @import "@fontsource/figtree/800.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+:root { color-scheme: light; }
 html, body, #root { min-height: 100%; }
-body { @apply bg-sol-ink font-display text-white antialiased; }
+body { @apply bg-white font-display text-ink antialiased; font-feature-settings: "ss01", "cv11"; }
 
-.sol-text { background: linear-gradient(90deg, #9945ff, #14f195); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.btn { @apply inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-medium text-sol-ink transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-30; background: linear-gradient(90deg, #9945ff, #14f195); }
-.btn:not(:disabled):hover { filter: brightness(1.12); }
-.btn-ghost { @apply inline-flex items-center justify-center rounded-full border border-white/15 px-5 py-3 text-sm text-white/80 transition hover:border-white/30 hover:text-white disabled:opacity-30; }
-.field { @apply w-full resize-none rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-[15px] leading-relaxed text-white outline-none transition placeholder:text-white/25 focus:border-white/30; }
+.btn { @apply inline-flex items-center justify-center rounded-full bg-ink px-7 py-4 text-base font-semibold text-white transition active:scale-[.98]; }
+.btn:not(:disabled):hover { @apply bg-black; }
+.btn:disabled { @apply cursor-not-allowed bg-[#e4e4e6] text-slate; }
+.btn-soft { @apply inline-flex items-center justify-center rounded-full bg-mist px-7 py-4 text-base font-semibold text-ink transition hover:bg-[#e8e8ea] active:scale-[.98] disabled:opacity-40; }
+.field { @apply w-full resize-none rounded-2xl border-2 border-transparent bg-white px-5 py-4 text-[17px] leading-relaxed text-ink outline-none transition placeholder:text-slate/70 focus:border-ink; }
+.eyebrow { @apply text-sm font-semibold text-slate; }
+.seg { @apply inline-flex rounded-full bg-white p-1 text-sm font-semibold shadow-sm; }
+.seg button { @apply rounded-full px-5 py-2 text-slate transition; }
+.seg button.on { @apply bg-ink text-white; }
 
-.flip { perspective: 1400px; }
+.flip { perspective: 1600px; }
 .flip-inner { position: relative; transition: transform .9s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
 .flip-inner.is-back { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-face.back { position: absolute; inset: 0; transform: rotateY(180deg); }
-.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; box-shadow: 0 30px 70px -25px rgba(153,69,255,.4), 0 0 0 1px rgba(255,255,255,.07); }
+.card-canvas { width: 100%; height: auto; display: block; border-radius: 4.2% / 6.7%; box-shadow: 0 30px 60px -28px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.12); }
 
 .blur-idle { filter: blur(7px); transition: filter .25s; }
 textarea:focus.blur-idle, textarea.blur-idle:hover { filter: none; }
 
-@media print { @page { size: A4; margin: 12mm; } body { background: #fff !important; } }
+@media print { @page { size: A4; margin: 12mm; } }

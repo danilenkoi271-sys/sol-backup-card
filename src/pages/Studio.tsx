@@ -1,25 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, STYLES, canvasToGray, drawBack, drawFront, newCardCanvas, type CardStyle } from "../lib/cardDraw";
+import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, canvasToGray, drawBack, drawFront, loadCardFonts, newCardCanvas } from "../lib/cardDraw";
 import { detectCard, encodeCard } from "../lib/ring";
 import { addressOf, isValidPhrase, newPhrase, normalizePhrase, type PathCode } from "../lib/mnemonic";
 import { downloadCanvas } from "../lib/util";
 
 const DEMO = encodeCard({ phrase: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", path: 0 });
 
-async function loadFonts() {
-  try {
-    await Promise.all([document.fonts.load('500 20px "Space Grotesk"'), document.fonts.load('500 20px "JetBrains Mono"'), document.fonts.load('800 20px "Figtree"')]);
-  } catch { /* system fonts */ }
-}
-
 export default function Studio() {
   const front = useRef<HTMLCanvasElement>(null);
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [style, setStyle] = useState<CardStyle>("paper");
   const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
-  const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
+  const [made, setMade] = useState<{ address: string; ok: boolean } | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -27,31 +20,32 @@ export default function Studio() {
   const words = normalizePhrase(phrase).split(" ").filter(Boolean).length;
   const valid = isValidPhrase(phrase);
   const address = valid ? addressOf(phrase, path) : "";
-  // the pattern is computed from the phrase: it redraws as you type, and is final once the phrase is valid
+  // the pattern is computed from the phrase: it redraws as you type
   const live = useMemo(() => (valid ? encodeCard({ phrase: normalizePhrase(phrase), path }) : null), [valid, phrase, path]);
   const bits = madeBits ?? live ?? DEMO;
 
   useEffect(() => {
-    let live = true;
-    loadFonts().then(() => {
-      if (!live) return;
-      if (front.current) drawFront(front.current, style, made?.address ?? (valid ? address : undefined));
+    let on = true;
+    loadCardFonts().then(() => {
+      if (!on) return;
+      if (front.current) drawFront(front.current);
       if (back.current) drawBack(back.current, { bits });
     });
-    return () => { live = false; };
-  }, [bits, style, made, valid, address]);
+    return () => { on = false; };
+  }, [bits]);
 
   async function make() {
     setError(""); setBusy(true);
     try {
-      await loadFonts();
-      const b = encodeCard({ phrase: normalizePhrase(phrase), path });
+      await loadCardFonts();
+      const p = normalizePhrase(phrase);
+      const b = encodeCard({ phrase: p, path });
       const probe = newCardCanvas();
       drawBack(probe, { bits: b });
       const d = detectCard(canvasToGray(probe), probe.width, probe.height);
-      const ok = !!d?.decoded && d.card!.phrase === normalizePhrase(phrase) && d.card!.path === path;
+      const ok = !!d?.decoded && d.card!.phrase === p && d.card!.path === path;
       setMadeBits(b);
-      setMade({ address, ok, words });
+      setMade({ address, ok });
       setFlipped(true);
       setPhrase(""); // the phrase doesn't stay on this page
     } catch (e) {
@@ -61,64 +55,82 @@ export default function Studio() {
     }
   }
 
+  function reset() { setMade(null); setMadeBits(null); setFlipped(false); }
+
   return (
-    <div className="space-y-10">
-      <div className="flip mx-auto w-full cursor-pointer" onClick={() => setFlipped((f) => !f)}>
-        <div className={`flip-inner ${flipped ? "is-back" : ""}`} style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
-          <div className="flip-face"><canvas ref={front} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
-          <div className="flip-face back"><canvas ref={back} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
-        </div>
-      </div>
+    <div className="grid items-start gap-10 pt-4 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pt-10">
+      <section className="order-2 lg:order-1">
+        <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[60px]">
+          Your seed phrase,<br />on a card.
+        </h1>
+        <p className="mt-5 max-w-md text-lg leading-relaxed text-slate">
+          Type your 12 or 24 words. We turn them into a ring of dashes along the edge of the card. Scan it any time to get them back.
+        </p>
 
-      <div className="flex flex-wrap justify-center gap-x-1 gap-y-1">
-        {STYLES.map((s) => (
-          <button key={s.id} onClick={() => { setStyle(s.id); setFlipped(false); }} className={`rounded-full px-3.5 py-1.5 text-xs transition ${style === s.id ? "bg-white/12 text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</button>
-        ))}
-      </div>
+        {!made ? (
+          <div className="mt-8 space-y-4 rounded-[28px] bg-mist p-5 sm:p-6">
+            <label className="eyebrow">Seed phrase</label>
+            <textarea
+              className={`field h-32 font-medium ${phrase && "blur-idle"}`}
+              value={phrase}
+              onChange={(e) => setPhrase(e.target.value)}
+              placeholder="12 or 24 words"
+              autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
+            />
+            <div className="min-h-[3rem] text-[15px]">
+              {valid ? (
+                <div className="space-y-1">
+                  <p className="font-semibold">{words} words <span className="text-slate">·</span> <span className="font-mono text-[#0a8f5b]">{address.slice(0, 4)}…{address.slice(-4)}</span></p>
+                  <p className="text-sm text-slate">
+                    Not the address in your wallet?{" "}
+                    <button className="font-semibold text-ink underline" onClick={() => setPath(path === 0 ? 1 : 0)}>Try the {path === 0 ? "older" : "standard"} path</button>
+                  </p>
+                </div>
+              ) : phrase ? (
+                <p className="text-slate">{words} words{words === 12 || words === 24 ? ". That doesn't check out. A word is wrong or misspelled." : ". Needs 12 or 24."}</p>
+              ) : (
+                <button className="font-semibold text-ink underline" onClick={() => setPhrase(newPhrase())}>Generate a new one</button>
+              )}
+            </div>
+            <button className="btn w-full" disabled={!valid || busy} onClick={make}>{busy ? "Making…" : "Make my card"}</button>
+            {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+          </div>
+        ) : (
+          <div className="mt-8 space-y-5 rounded-[28px] bg-mist p-5 sm:p-6">
+            <p className={`text-lg font-semibold ${made.ok ? "" : "text-red-600"}`}>
+              {made.ok ? "Your card is ready." : "Self-check failed. Don't print this."}
+            </p>
+            <p className="text-[15px] leading-relaxed text-slate">
+              {made.ok ? "We read the dashes back from the card and they match. " : ""}Wallet <span className="font-mono font-medium text-ink">{made.address.slice(0, 4)}…{made.address.slice(-4)}</span>
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <button className="btn flex-1" disabled={!made.ok} onClick={() => back.current && downloadCanvas(back.current, "paper-card-back.png")}>Download back</button>
+              <button className="btn-soft flex-1" onClick={() => front.current && downloadCanvas(front.current, "paper-card-front.png")}>Download front</button>
+            </div>
+            <p className="text-sm leading-relaxed text-slate">
+              300 dpi PNGs, 85.6 × 54 mm. Print the back at 100% with no scaling. The card is the key: whoever holds it, or a clear photo of it, can spend the wallet.
+            </p>
+            <button className="font-semibold underline" onClick={reset}>Start over</button>
+          </div>
+        )}
+      </section>
 
-      {!made ? (
-        <div className="space-y-4">
-          <textarea
-            className={`field h-28 font-mono text-sm ${phrase && "blur-idle"}`}
-            value={phrase}
-            onChange={(e) => setPhrase(e.target.value)}
-            placeholder="seed phrase — 12 or 24 words"
-            autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
-          />
-          <div className="min-h-[2.5rem] text-sm">
-            {valid ? (
-              <div className="space-y-1">
-                <p className="text-white/70">{words} words · <span className="font-mono text-sol-green">{address.slice(0, 4)}…{address.slice(-4)}</span></p>
-                <p className="text-xs text-white/40">
-                  Not your wallet's address?{" "}
-                  <button className="underline" onClick={() => setPath(path === 0 ? 1 : 0)}>try the {path === 0 ? "older" : "standard"} derivation</button>
-                </p>
-              </div>
-            ) : phrase ? (
-              <p className="text-white/40">{words} words{words === 12 || words === 24 ? " — doesn't check out, a word is wrong or misspelled" : " — needs 12 or 24"}</p>
-            ) : (
-              <button className="text-xs text-white/35 underline" onClick={() => setPhrase(newPhrase())}>or generate a new one</button>
-            )}
+      <section className="order-1 lg:sticky lg:top-8 lg:order-2">
+        <div className="rounded-[36px] bg-mist px-5 py-10 sm:px-10 sm:py-14">
+          <div className="flip mx-auto w-full max-w-[520px] cursor-pointer" onClick={() => setFlipped((f) => !f)}>
+            <div className={`flip-inner ${flipped ? "is-back" : ""}`} style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
+              <div className="flip-face"><canvas ref={front} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
+              <div className="flip-face back"><canvas ref={back} width={CARD_PX_W} height={CARD_PX_H} className="card-canvas" /></div>
+            </div>
           </div>
-          <button className="btn w-full" disabled={!valid || busy} onClick={make}>{busy ? "…" : "Make card"}</button>
-          {error && <p className="text-sm text-red-300">{error}</p>}
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <p className={`text-sm ${made.ok ? "text-white/70" : "text-red-300"}`}>
-            {made.ok ? "✓ Read back from the card and it matches." : "✗ Self-check failed — don't print this."}{" "}
-            <span className="font-mono text-sol-green">{made.address.slice(0, 4)}…{made.address.slice(-4)}</span>
-          </p>
-          <div className="flex gap-3">
-            <button className="btn flex-1" disabled={!made.ok} onClick={() => front.current && downloadCanvas(front.current, "paperwallet-front.png")}>Front</button>
-            <button className="btn flex-1" disabled={!made.ok} onClick={() => back.current && downloadCanvas(back.current, "paperwallet-back.png")}>Back</button>
+          <div className="mt-8 flex justify-center">
+            <div className="seg">
+              <button className={!flipped ? "on" : ""} onClick={() => setFlipped(false)}>Front</button>
+              <button className={flipped ? "on" : ""} onClick={() => setFlipped(true)}>Back</button>
+            </div>
           </div>
-          <p className="text-xs leading-relaxed text-white/40">
-            300 dpi PNGs, 85.6 × 54 mm. Print the back at 100% with no scaling. The card is the key: whoever holds it, or a clear photo of it, can spend the wallet.
-          </p>
-          <button className="btn-ghost w-full" onClick={() => { setMade(null); setMadeBits(null); setFlipped(false); }}>Start over</button>
         </div>
-      )}
+      </section>
     </div>
   );
 }

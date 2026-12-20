@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { detectCard, imageDataToGray, type Detection, type Pt } from "../lib/ring";
 import { addressOf } from "../lib/mnemonic";
 import { drawLive, playReveal } from "../lib/reveal";
+import { loadCardFonts } from "../lib/cardDraw";
 import { copy } from "../lib/util";
 
 type Phase = "idle" | "live" | "reveal" | "done";
@@ -32,7 +33,7 @@ export default function Scan() {
     stream.current = null;
   }, []);
 
-  useEffect(() => () => { stopCam(); stopReveal.current(); }, [stopCam]);
+  useEffect(() => { void loadCardFonts(); return () => { stopCam(); stopReveal.current(); }; }, [stopCam]);
 
   const reveal = useCallback((d: Detection, frame: HTMLCanvasElement) => {
     const phrase = d.card!.phrase;
@@ -95,7 +96,7 @@ export default function Scan() {
       };
       raf.current = requestAnimationFrame(loop);
     } catch {
-      setMsg(window.isSecureContext ? "Couldn't open the camera. You can upload a photo instead." : "The camera needs HTTPS — open the published address, or upload a photo.");
+      setMsg(window.isSecureContext ? "Couldn't open the camera. You can upload a photo instead." : "The camera needs HTTPS. Open the published address, or upload a photo.");
     }
   }
 
@@ -110,7 +111,7 @@ export default function Scan() {
       const ctx = wc.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(bmp, 0, 0, wc.width, wc.height);
       const d = detectCard(imageDataToGray(ctx.getImageData(0, 0, wc.width, wc.height)), wc.width, wc.height);
-      if (!d?.decoded) { setMsg("Couldn't read a card in that photo. Get the whole back of the card in, flat, no glare."); return; }
+      if (!d?.decoded) { setMsg("Couldn't read a card in that photo. Get the whole back of the card in, flat, with no glare."); return; }
       stopCam();
       setDims({ w: wc.width, h: wc.height });
       const snap = document.createElement("canvas");
@@ -126,35 +127,52 @@ export default function Scan() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl pt-4 lg:pt-10">
+      <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[68px]">Scan your card.</h1>
+      <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate">
+        Hold the back of your card up to the camera, with all four corner circles in view. Your words appear on screen.
+      </p>
+
       <canvas ref={work} className="hidden" />
-      <div className="relative w-full overflow-hidden rounded-3xl bg-white/[0.03] ring-1 ring-white/10" style={{ aspectRatio: phase === "idle" ? "4 / 3" : `${dims.w} / ${dims.h}` }}>
+      <div
+        className="relative mt-8 w-full overflow-hidden rounded-[32px] bg-card"
+        style={{ aspectRatio: phase === "idle" ? "4 / 3" : `${dims.w} / ${dims.h}` }}
+      >
         <video ref={videoRef} playsInline muted className={`absolute inset-0 h-full w-full object-cover ${phase === "live" ? "" : "invisible"}`} />
         <canvas ref={overlay} className={`absolute inset-0 h-full w-full ${phase === "idle" ? "hidden" : ""}`} />
         {phase === "idle" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5">
-            <button className="btn" onClick={startCam}>Open camera</button>
-            <label className="cursor-pointer text-xs text-white/35 underline">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center">
+            <button className="rounded-full bg-white px-8 py-4 text-base font-semibold text-ink transition hover:bg-mist active:scale-[.98]" onClick={startCam}>Open camera</button>
+            <label className="cursor-pointer text-sm font-semibold text-white/60 underline">
               or upload a photo
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
           </div>
         )}
-        {phase === "live" && <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-xs text-white/70 drop-shadow">Show the whole back of the card</p>}
+        {phase === "live" && <p className="pointer-events-none absolute inset-x-0 bottom-5 text-center text-sm font-semibold text-white/80 drop-shadow">Show the whole back of the card</p>}
       </div>
 
-      {msg && <p className="text-sm text-amber-200/90">{msg}</p>}
-
-      {phase === "live" && <button className="btn-ghost w-full" onClick={reset}>Cancel</button>}
+      {msg && <p className="mt-4 rounded-2xl bg-mist p-4 text-[15px] font-medium">{msg}</p>}
+      {phase === "live" && <button className="btn-soft mt-4 w-full" onClick={reset}>Cancel</button>}
 
       {phase === "done" && result && (
-        <div className="space-y-4">
-          <p className="text-center font-mono text-xs text-white/45">{result.address}</p>
-          <div className="flex gap-3">
+        <div className="mt-6 space-y-4 rounded-[28px] bg-mist p-5 sm:p-6">
+          <p className="eyebrow">Wallet</p>
+          <p className="break-all font-mono text-sm font-medium">{result.address}</p>
+          <div className="flex flex-col gap-3 sm:flex-row">
             <button className="btn flex-1" onClick={async () => { if (await copy(result.phrase)) setCopied(true); }}>{copied ? "Copied" : "Copy phrase"}</button>
-            <button className="btn-ghost flex-1" onClick={reset}>Done</button>
+            <button className="btn-soft flex-1" onClick={reset}>Done</button>
           </div>
+          <p className="text-sm text-slate">Anyone who sees these words controls the wallet. Press Done when you've finished and the screen is cleared.</p>
         </div>
+      )}
+
+      {phase === "idle" && (
+        <ul className="mt-6 space-y-2 text-[15px] text-slate">
+          <li>Hold it 15–25 cm away, flat, in even light.</li>
+          <li>Tilt and rotation are fine. A smudge or two is fine too.</li>
+          <li>The camera is read on your device. Nothing is sent anywhere.</li>
+        </ul>
       )}
     </div>
   );

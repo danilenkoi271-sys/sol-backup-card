@@ -65,10 +65,10 @@ function layoutWords(words: string[], w: number, h: number) {
     ctx.textBaseline = "middle";
     words.forEach((word, i) => {
       const x = x0 + (i % cols) * cw + cw * 0.04, y = y0 + Math.floor(i / cols) * ch + ch / 2;
-      ctx.font = `500 ${font * 0.55}px "JetBrains Mono", monospace`;
+      ctx.font = `500 ${font * 0.55}px "Figtree", system-ui, sans-serif`;
       ctx.fillStyle = numColor;
       ctx.fillText(String(i + 1).padStart(2, "0"), x, y);
-      ctx.font = `500 ${font}px "Space Grotesk", system-ui, sans-serif`;
+      ctx.font = `500 ${font}px "Figtree", system-ui, sans-serif`;
       ctx.fillStyle = color;
       ctx.fillText(word, x + font * 1.35, y);
     });
@@ -149,7 +149,7 @@ export function playReveal(o: RevealOpts): () => void {
     if (!start) start = now;
     const t = now - start;
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "#0A0A0F";
+    ctx.fillStyle = "#1a1a1a";
     ctx.fillRect(0, 0, w, h);
 
     // dimmed live frame
