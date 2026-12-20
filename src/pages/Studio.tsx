@@ -17,7 +17,6 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [siteUrl, setSiteUrl] = useState(() => `${window.location.origin}/scan`);
   const [bits, setBits] = useState<Uint8Array>(DEMO);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -27,17 +26,16 @@ export default function Studio() {
   const words = normalizePhrase(phrase).split(" ").filter(Boolean).length;
   const valid = isValidPhrase(phrase);
   const address = valid ? addressOf(phrase, path) : "";
-  const local = /localhost|127\.0\.0\.1/.test(siteUrl);
 
   useEffect(() => {
     let live = true;
     loadFonts().then(() => {
       if (!live) return;
       if (front.current) drawFront(front.current);
-      if (back.current) drawBack(back.current, { bits, qrUrl: siteUrl || "https://example.com/scan" });
+      if (back.current) drawBack(back.current, { bits });
     });
     return () => { live = false; };
-  }, [bits, siteUrl]);
+  }, [bits]);
 
   async function make() {
     setError(""); setBusy(true);
@@ -45,7 +43,7 @@ export default function Studio() {
       await loadFonts();
       const b = encodeCard({ phrase: normalizePhrase(phrase), path });
       const probe = newCardCanvas();
-      drawBack(probe, { bits: b, qrUrl: siteUrl });
+      drawBack(probe, { bits: b });
       const d = detectCard(canvasToGray(probe), probe.width, probe.height);
       const ok = !!d?.decoded && d.card!.phrase === normalizePhrase(phrase) && d.card!.path === path;
       setBits(b);
@@ -92,12 +90,7 @@ export default function Studio() {
               <button className="text-xs text-white/35 underline" onClick={() => setPhrase(newPhrase())}>or generate a new one</button>
             )}
           </div>
-          <button className="btn w-full" disabled={!valid || busy || !/^https?:\/\//.test(siteUrl)} onClick={make}>{busy ? "…" : "Make card"}</button>
-          <details className="text-xs text-white/35">
-            <summary className="cursor-pointer select-none">site address in the QR</summary>
-            <input className="field mt-2 font-mono !text-xs" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} spellCheck={false} />
-            {local && <p className="mt-1.5 text-amber-300/80">That's a local address — publish first, then set the real one.</p>}
-          </details>
+          <button className="btn w-full" disabled={!valid || busy} onClick={make}>{busy ? "…" : "Make card"}</button>
           {error && <p className="text-sm text-red-300">{error}</p>}
         </div>
       ) : (
@@ -107,8 +100,8 @@ export default function Studio() {
             <span className="font-mono text-sol-green">{made.address.slice(0, 4)}…{made.address.slice(-4)}</span>
           </p>
           <div className="flex gap-3">
-            <button className="btn flex-1" disabled={!made.ok} onClick={() => front.current && downloadCanvas(front.current, "backup-card-front.png")}>Front</button>
-            <button className="btn flex-1" disabled={!made.ok} onClick={() => back.current && downloadCanvas(back.current, "backup-card-back.png")}>Back</button>
+            <button className="btn flex-1" disabled={!made.ok} onClick={() => front.current && downloadCanvas(front.current, "paperwallet-front.png")}>Front</button>
+            <button className="btn flex-1" disabled={!made.ok} onClick={() => back.current && downloadCanvas(back.current, "paperwallet-back.png")}>Back</button>
           </div>
           <p className="text-xs leading-relaxed text-white/40">
             300 dpi PNGs, 85.6 × 54 mm. Print the back at 100% with no scaling. The card is the key: whoever holds it, or a clear photo of it, can spend the wallet.

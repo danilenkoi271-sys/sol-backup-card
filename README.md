@@ -1,10 +1,10 @@
-# Backup card
+# paperwallet
 
 A credit-card-sized paper backup for a Solana wallet. The seed phrase is printed as a ring of morse-style
-dashes around the edge of the card; the site reads the whole card with the camera and plays the phrase back.
+dashes around the edge of the card; the site reads the whole card with the camera and plays the phrase back. The card just has the address printed on it: paperwallet.online.
 
 - `/`      **make** — type your seed phrase (it stays in your browser), get the front/back PNGs (300 dpi, 85.6 × 54 mm).
-- `/scan`  **scan** — camera or photo upload. Outlines the card, lights up the ring, flies it into the middle and re-forms it as the words. (The tiny QR on the card opens this page.)
+- `/scan`  **scan** — camera or photo upload. Outlines the card, lights up the ring, flies it into the middle and re-forms it as the words.
 
 ## Format
 No passphrase: **the card is the key.** Entropy of the BIP-39 phrase (16 or 32 bytes) + 3 header bytes, plus 28 bytes of
