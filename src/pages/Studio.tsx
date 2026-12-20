@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, canvasToGray, drawBack, loadCardFonts, loadFrontImage, newCardCanvas } from "../lib/cardDraw";
+import { CARD_H, CARD_W, CARD_PX_H, CARD_PX_W, canvasToGray, drawBack, loadCardFonts, newCardCanvas } from "../lib/cardDraw";
 import { detectCard, encodeCard } from "../lib/ring";
 import { addressOf, isValidPhrase, newPhrase, normalizePhrase, type PathCode } from "../lib/mnemonic";
 import { downloadCanvas } from "../lib/util";
@@ -35,18 +35,18 @@ export default function Studio() {
 
   useEffect(() => {
     let on = true;
-    Promise.all([loadCardFonts(), loadFrontImage()]).then(([, front]) => { if (on && back.current) drawBack(back.current, { bits, front }); });
+    loadCardFonts().then(() => { if (on && back.current) drawBack(back.current, { bits }); });
     return () => { on = false; };
   }, [bits]);
 
   async function make() {
     setError(""); setBusy(true);
     try {
-      const [, front] = await Promise.all([loadCardFonts(), loadFrontImage()]);
+      await loadCardFonts();
       const p = normalizePhrase(phrase);
       const b = encodeCard({ phrase: p, path });
       const probe = newCardCanvas();
-      drawBack(probe, { bits: b, front });
+      drawBack(probe, { bits: b });
       const d = detectCard(canvasToGray(probe), probe.width, probe.height);
       const ok = !!d?.decoded && d.card!.phrase === p && d.card!.path === path;
       setMadeBits(b);
