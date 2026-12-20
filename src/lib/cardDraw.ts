@@ -41,29 +41,24 @@ const diag = (ctx: Ctx) => {
   return g;
 };
 
-/** paperwallet mark: a sheet with a folded corner and a wallet clasp. Unit box 100 x 72. */
-export function markPath(ctx: Ctx, x: number, y: number, w: number) {
-  const k = w / 100;
-  const P = (px: number, py: number) => [x + px * k, y + py * k] as const;
+/** three slanted bars: my own recreation of the Solana mark */
+export function logoPath(ctx: Ctx, x: number, y: number, w: number) {
+  const h = w * 0.155, gap = w * 0.085, s = w * 0.17;
   ctx.beginPath();
-  ctx.moveTo(...P(10, 0)); ctx.lineTo(...P(70, 0)); ctx.lineTo(...P(100, 30)); ctx.lineTo(...P(100, 62));
-  ctx.arcTo(...P(100, 72), ...P(90, 72), 10 * k); ctx.lineTo(...P(10, 72));
-  ctx.arcTo(...P(0, 72), ...P(0, 62), 10 * k); ctx.lineTo(...P(0, 10));
-  ctx.arcTo(...P(0, 0), ...P(10, 0), 10 * k);
-  ctx.closePath();
-  return 72 * k;
+  for (let i = 0; i < 3; i++) {
+    const yy = y + i * (h + gap);
+    if (i % 2 === 0) { ctx.moveTo(x + s, yy); ctx.lineTo(x + w, yy); ctx.lineTo(x + w - s, yy + h); ctx.lineTo(x, yy + h); }
+    else { ctx.moveTo(x, yy); ctx.lineTo(x + w - s, yy); ctx.lineTo(x + w, yy + h); ctx.lineTo(x + s, yy + h); }
+    ctx.closePath();
+  }
+  return h * 3 + gap * 2;
 }
 
 function drawMark(ctx: Ctx, x: number, y: number, w: number) {
-  const k = w / 100;
-  const h = markPath(ctx, x, y, w);
+  const h = logoPath(ctx, x, y, w);
   const g = ctx.createLinearGradient(x, y + h, x + w, y);
   g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
   ctx.fillStyle = g; ctx.fill();
-  ctx.fillStyle = "rgba(10,10,15,0.38)"; // the fold
-  ctx.beginPath(); ctx.moveTo(x + 70 * k, y); ctx.lineTo(x + 70 * k, y + 30 * k); ctx.lineTo(x + 100 * k, y + 30 * k); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = INK; // the clasp
-  ctx.beginPath(); ctx.arc(x + 80 * k, y + 52 * k, 6.5 * k, 0, Math.PI * 2); ctx.fill();
 }
 
 function spaced(ctx: Ctx, text: string, cx: number, y: number, spacing: number) {
@@ -83,7 +78,7 @@ export function drawFront(c: HTMLCanvasElement) {
   glow(CARD_W / 2 - 8, CARD_H / 2 - 4, 30, "rgba(153,69,255,0.22)");
   glow(CARD_W / 2 + 10, CARD_H / 2 + 2, 28, "rgba(20,241,149,0.12)");
 
-  drawMark(ctx, CARD_W / 2 - 9.5, 14.5, 19);
+  drawMark(ctx, CARD_W / 2 - 8.5, 14.5, 17);
   ctx.fillStyle = "rgba(255,255,255,0.92)";
   ctx.font = `500 5px ${DISPLAY_FONT}`;
   ctx.textBaseline = "alphabetic";
@@ -119,7 +114,7 @@ export function drawBack(c: HTMLCanvasElement, o: BackOpts) {
   }
 
   // centre: mark, the address, one line of instruction
-  drawMark(ctx, CARD_W / 2 - 4.5, 17.5, 9);
+  drawMark(ctx, CARD_W / 2 - 4.5, 17, 9);
   ctx.fillStyle = "rgba(255,255,255,0.92)";
   ctx.font = `500 3.1px ${DISPLAY_FONT}`;
   spaced(ctx, "paperwallet.online", CARD_W / 2, 33.6, 0.1);
