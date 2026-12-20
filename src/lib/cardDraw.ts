@@ -16,13 +16,15 @@ export const INK = "#0A0A0F";
 export const DISPLAY_FONT = '"Space Grotesk", system-ui, sans-serif';
 export const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
 
-export type CardStyle = "solana" | "minimal" | "terminal" | "holo" | "ripple";
+export type CardStyle = "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
 export const STYLES: { id: CardStyle; label: string }[] = [
-  { id: "solana", label: "solana" },
+  { id: "solana", label: "horizon" },
+  { id: "sunset", label: "sunset" },
+  { id: "circuit", label: "circuit" },
+  { id: "aurora", label: "aurora" },
+  { id: "warp", label: "warp" },
   { id: "holo", label: "holo" },
   { id: "terminal", label: "terminal" },
-  { id: "ripple", label: "ripple" },
-  { id: "minimal", label: "minimal" },
 ];
 
 type Ctx = CanvasRenderingContext2D;
@@ -34,7 +36,7 @@ export function newCardCanvas(): HTMLCanvasElement {
   return c;
 }
 
-const BG: Record<CardStyle, string> = { solana: INK, minimal: INK, terminal: "#04080A", holo: "#07070D", ripple: "#08080E" };
+const BG: Record<CardStyle, string> = { solana: INK, sunset: "#0C0520", circuit: "#060910", aurora: "#07060C", warp: "#05030C", minimal: INK, terminal: "#04080A", holo: "#07070D" };
 
 function begin(c: HTMLCanvasElement, style: CardStyle) {
   const ctx = c.getContext("2d")!;
@@ -137,23 +139,6 @@ function sparkle(ctx: Ctx, x: number, y: number, r: number, a: number) {
   ctx.fill(); ctx.restore();
 }
 
-function ripples(ctx: Ctx, maxW: number, maxH: number, alpha: number, strong: boolean) {
-  const n = 13;
-  for (let i = 0; i < n; i++) {
-    const f = (i + 1) / n;
-    const w = 12 + (maxW - 12) * f, h = w * (CARD_H / CARD_W);
-    if (h > maxH) break;
-    rr(ctx, CARD_W / 2 - w / 2, CARD_H / 2 - h / 2, w, h, 3 + 6 * f);
-    const g = ctx.createLinearGradient(0, CARD_H, CARD_W, 0);
-    g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
-    ctx.strokeStyle = g;
-    ctx.globalAlpha = alpha * (strong ? Math.pow(1 - f, 1.4) + 0.05 : 1);
-    ctx.lineWidth = strong ? 0.22 : 0.18;
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-}
-
 function hexRows(ctx: Ctx, alpha: number, box?: { x0: number; y0: number; x1: number; y1: number }) {
   const r = rng(0xC0FFEE);
   ctx.font = `400 1.45px ${MONO_FONT}`;
@@ -172,6 +157,38 @@ function hexRows(ctx: Ctx, alpha: number, box?: { x0: number; y0: number; x1: nu
 function scanlines(ctx: Ctx, a: number) {
   ctx.fillStyle = `rgba(0,0,0,${a})`;
   for (let y = 0; y < CARD_H; y += 0.62) ctx.fillRect(0, y, CARD_W, 0.26);
+}
+
+function pill(ctx: Ctx, rightX: number, top: number, label: string, filled: boolean) {
+  ctx.font = `700 1.5px ${MONO_FONT}`; ctx.textAlign = "left";
+  const w = ctx.measureText(label).width + 3.2;
+  rr(ctx, rightX - w, top, w, 3.4, 1.7);
+  if (filled) {
+    const g = ctx.createLinearGradient(rightX - w, 0, rightX, 0); g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
+    ctx.fillStyle = g; ctx.fill(); ctx.fillStyle = INK;
+  } else {
+    ctx.fillStyle = "rgba(8,6,16,0.7)"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 0.15; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,0.9)";
+  }
+  ctx.fillText(label, rightX - w + 1.6, top + 2.25);
+  return w;
+}
+
+function badge(ctx: Ctx, x: number, y: number) {
+  drawCoin(ctx, x, y, 3.7);
+  ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `700 2.1px ${DISPLAY_FONT}`; ctx.textAlign = "left";
+  ctx.fillText("SOL", x + 5, y + 0.7);
+}
+
+function frameLine(ctx: Ctx, inset = 1.5, a = 0.85) {
+  ctx.save(); ctx.shadowColor = "rgba(153,69,255,0.8)"; ctx.shadowBlur = 2.2;
+  rr(ctx, inset, inset, CARD_W - inset * 2, CARD_H - inset * 2, 3);
+  const fg = ctx.createLinearGradient(0, CARD_H, CARD_W, 0); fg.addColorStop(0, SOL_PURPLE); fg.addColorStop(1, SOL_GREEN);
+  ctx.strokeStyle = fg; ctx.lineWidth = 0.3; ctx.globalAlpha = a; ctx.stroke(); ctx.restore();
+}
+
+function stars(ctx: Ctx, rnd: () => number, n: number, maxY: number) {
+  for (let i = 0; i < n; i++) { ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.5})`; ctx.fillRect(rnd() * CARD_W, rnd() * maxY, 0.22, 0.22); }
 }
 
 // ───────────────────────── FRONT ─────────────────────────
@@ -263,6 +280,177 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
     ctx.strokeStyle = fg; ctx.lineWidth = 0.3; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore();
   }
 
+  if (style === "sunset") {
+    const HZ = 33, rnd = rng(0x5e7);
+    const sky = ctx.createLinearGradient(0, 0, 0, HZ);
+    sky.addColorStop(0, "#0C0520"); sky.addColorStop(1, "#32105F");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, CARD_W, HZ);
+    stars(ctx, rnd, 50, HZ - 8);
+    const sx = CARD_W * 0.66, sy = 24, sr = 17.5;
+    glow(ctx, sx, sy, 34, "rgba(153,69,255,0.55)");
+    glow(ctx, sx, HZ, 26, "rgba(20,241,149,0.30)");
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, CARD_W, HZ); ctx.clip();
+    const sg = ctx.createLinearGradient(0, sy - sr, 0, sy + sr);
+    sg.addColorStop(0, "#C9A0FF"); sg.addColorStop(0.5, "#6A8BFF"); sg.addColorStop(1, SOL_GREEN);
+    ctx.shadowColor = "rgba(153,69,255,0.9)"; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = sg; ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = sky;
+    for (let i = 0; i < 7; i++) ctx.fillRect(sx - sr - 1, sy + 1.5 + i * 2.3, sr * 2 + 2, 0.2 + i * 0.2);
+    ctx.restore();
+    // wireframe mountains
+    const ridge = (base: number, amp: number, seed: number, x0: number, x1: number, fill: string) => {
+      const r = rng(seed); ctx.beginPath(); ctx.moveTo(x0, HZ);
+      for (let x = x0; x <= x1; x += 3.2) ctx.lineTo(x, HZ - base - r() * amp * (1 - Math.abs((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) * 0.55));
+      ctx.lineTo(x1, HZ); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = "rgba(20,241,149,0.75)"; ctx.lineWidth = 0.18; ctx.shadowColor = SOL_GREEN; ctx.shadowBlur = 1.5; ctx.stroke(); ctx.shadowBlur = 0;
+    };
+    ridge(2, 10, 11, -2, 44, "#0A0414"); ridge(1, 5, 23, 58, CARD_W + 2, "#0A0414");
+    // floor
+    const fl = ctx.createLinearGradient(0, HZ, 0, CARD_H); fl.addColorStop(0, "#1A0A38"); fl.addColorStop(1, "#05030A");
+    ctx.fillStyle = fl; ctx.fillRect(0, HZ, CARD_W, CARD_H - HZ);
+    const sr2 = ctx.createLinearGradient(0, HZ, 0, CARD_H); sr2.addColorStop(0, "rgba(20,241,149,0.35)"); sr2.addColorStop(1, "rgba(20,241,149,0)");
+    ctx.fillStyle = sr2; ctx.fillRect(sx - 9, HZ, 18, CARD_H - HZ);
+    ctx.save(); ctx.shadowColor = "rgba(153,69,255,0.8)"; ctx.shadowBlur = 1.4; ctx.lineWidth = 0.16;
+    for (let k = 0; k < 9; k++) {
+      const y = HZ + 0.5 + (CARD_H - HZ) * Math.pow(k / 8.2, 2);
+      ctx.strokeStyle = k % 2 ? "rgba(153,69,255,0.85)" : "rgba(20,241,149,0.7)";
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CARD_W, y); ctx.stroke();
+    }
+    ctx.restore();
+    // mark cut into the sun
+    logoPath(ctx, sx - 9.2, sy - 5.8, 18.4); ctx.fillStyle = "rgba(10,6,24,0.9)"; ctx.fill();
+    // text
+    const tb = ctx.createLinearGradient(0, 0, 56, 0); tb.addColorStop(0, "rgba(5,3,10,0.9)"); tb.addColorStop(1, "rgba(5,3,10,0)");
+    ctx.fillStyle = tb; ctx.fillRect(0, HZ, 56, CARD_H - HZ);
+    badge(ctx, 9.4, 9.4);
+    ctx.fillStyle = "#fff"; ctx.font = `700 6.2px ${DISPLAY_FONT}`; ctx.fillText("paperwallet", 5.4, 43.4);
+    ctx.fillStyle = "rgba(20,241,149,0.9)"; ctx.font = `500 1.55px ${MONO_FONT}`; ctx.fillText("◢  SOLANA SEED PHRASE BACKUP", 5.6, 47.7);
+    pill(ctx, CARD_W - 5.5, 44.2, "MAINNET", true);
+    frameLine(ctx);
+  }
+
+  if (style === "circuit") {
+    const rnd = rng(0xc1c017);
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    for (let y = 1.2; y < CARD_H; y += 2.4) for (let x = 1.2; x < CARD_W; x += 2.4) ctx.fillRect(x, y, 0.15, 0.15);
+    glow(ctx, 62, 24, 36, "rgba(153,69,255,0.30)");
+    glow(ctx, 78, 46, 26, "rgba(20,241,149,0.20)");
+    const chip = { x: 50, y: 12, s: 24 };
+    const cxm = chip.x + chip.s / 2, cym = chip.y + chip.s / 2;
+    const lg = ctx.createLinearGradient(0, 0, CARD_W, 0); lg.addColorStop(0, SOL_PURPLE); lg.addColorStop(1, SOL_GREEN);
+    const DIRS = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]];
+    ctx.save(); ctx.strokeStyle = lg; ctx.lineWidth = 0.2; ctx.lineJoin = "round"; ctx.shadowColor = "rgba(153,69,255,0.9)"; ctx.shadowBlur = 1.4;
+    const sides = [{ n: 0, t: 6 }, { n: 4, t: 6 }, { n: 2, t: 6 }, { n: 6, t: 6 }];
+    for (const side of sides) for (let i = 0; i < side.t; i++) {
+      const f = (i + 0.7) / side.t;
+      let px = side.n === 0 ? chip.x + chip.s + 0.8 : side.n === 4 ? chip.x - 0.8 : chip.x + f * chip.s;
+      let py = side.n === 2 ? chip.y + chip.s + 0.8 : side.n === 6 ? chip.y - 0.8 : chip.y + f * chip.s;
+      let d = side.n; ctx.beginPath(); ctx.moveTo(px, py);
+      const legs = 2 + Math.floor(rnd() * 2);
+      for (let l = 0; l < legs; l++) {
+        const len = 3 + rnd() * 11;
+        px += DIRS[d][0] * len; py += DIRS[d][1] * len; ctx.lineTo(px, py);
+        d = (d + (rnd() < 0.5 ? 1 : 7)) % 8;
+        if (l === legs - 2 && rnd() < 0.6) d = side.n;
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 0.55, 0, Math.PI * 2); ctx.fillStyle = "#07090F"; ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    // chip
+    ctx.save(); ctx.shadowColor = "rgba(20,241,149,0.6)"; ctx.shadowBlur = 5;
+    rr(ctx, chip.x, chip.y, chip.s, chip.s, 2.2); ctx.fillStyle = "#0B0818"; ctx.fill();
+    ctx.strokeStyle = lg; ctx.lineWidth = 0.4; ctx.stroke(); ctx.restore();
+    ctx.fillStyle = lg;
+    for (let i = 0; i < 8; i++) {
+      const o = 2.2 + i * 2.8;
+      ctx.fillRect(chip.x + o, chip.y - 1.3, 0.5, 1.3); ctx.fillRect(chip.x + o, chip.y + chip.s, 0.5, 1.3);
+      ctx.fillRect(chip.x - 1.3, chip.y + o, 1.3, 0.5); ctx.fillRect(chip.x + chip.s, chip.y + o, 1.3, 0.5);
+    }
+    drawMark(ctx, cxm - 8, cym - 6.3, 16, style);
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = `700 1.4px ${MONO_FONT}`; ctx.textAlign = "center";
+    ctx.fillText("ED25519", cxm, chip.y + chip.s - 2.2); ctx.textAlign = "left";
+    // text zone
+    const tb = ctx.createLinearGradient(0, 0, 50, 0); tb.addColorStop(0, "rgba(6,9,16,0.96)"); tb.addColorStop(0.8, "rgba(6,9,16,0.9)"); tb.addColorStop(1, "rgba(6,9,16,0)");
+    ctx.fillStyle = tb; ctx.fillRect(0, 0, 50, CARD_H);
+    badge(ctx, 9.4, 9.4);
+    ctx.fillStyle = "#fff"; ctx.font = `700 7.2px ${DISPLAY_FONT}`; ctx.fillText("paper", 5.4, 27.2);
+    const wg = ctx.createLinearGradient(5, 0, 38, 0); wg.addColorStop(0, "#B07CFF"); wg.addColorStop(1, SOL_GREEN);
+    ctx.fillStyle = wg; ctx.fillText("wallet", 5.4, 34.6);
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 1.55px ${MONO_FONT}`; ctx.fillText("ON-CHAIN · COLD STORAGE", 5.6, 41.2);
+    pill(ctx, 11.3, 43.6, "SOL", true); pill(ctx, 21.4, 43.6, "BACKUP", false);
+    frameLine(ctx, 1.5, 0.6);
+  }
+
+  if (style === "aurora") {
+    ctx.save(); ctx.globalCompositeOperation = "screen";
+    glow(ctx, 14, 8, 48, "rgba(153,69,255,0.95)");
+    glow(ctx, 80, 48, 48, "rgba(20,241,149,0.85)");
+    glow(ctx, 58, 8, 30, "rgba(0,194,255,0.55)");
+    glow(ctx, 6, 50, 30, "rgba(255,61,203,0.42)");
+    glow(ctx, 44, 30, 22, "rgba(90,60,255,0.5)");
+    ctx.restore();
+    const rnd = rng(0xa07a);
+    for (let i = 0; i < 2600; i++) { ctx.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.10)"; ctx.fillRect(rnd() * CARD_W, rnd() * CARD_H, 0.13, 0.13); }
+    // frosted panel
+    ctx.save(); rr(ctx, 5, 5, CARD_W - 10, CARD_H - 10, 3.4); ctx.fillStyle = "rgba(8,6,22,0.34)"; ctx.fill(); ctx.clip();
+    const gl = ctx.createLinearGradient(0, 0, CARD_W * 0.6, CARD_H);
+    gl.addColorStop(0, "rgba(255,255,255,0.20)"); gl.addColorStop(0.4, "rgba(255,255,255,0.02)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, CARD_W, CARD_H); ctx.restore();
+    rr(ctx, 5, 5, CARD_W - 10, CARD_H - 10, 3.4);
+    const bg2 = ctx.createLinearGradient(0, 0, CARD_W, CARD_H); bg2.addColorStop(0, "rgba(255,255,255,0.55)"); bg2.addColorStop(0.5, "rgba(255,255,255,0.12)"); bg2.addColorStop(1, "rgba(255,255,255,0.4)");
+    ctx.strokeStyle = bg2; ctx.lineWidth = 0.22; ctx.stroke();
+    // big white-ish mark
+    ctx.save(); ctx.shadowColor = "rgba(255,255,255,0.45)"; ctx.shadowBlur = 6;
+    const mw = 27, mx = 50, my = 12;
+    const mg = ctx.createLinearGradient(mx, my, mx + mw, my + 16); mg.addColorStop(0, "#FFFFFF"); mg.addColorStop(1, "#D9C2FF");
+    logoPath(ctx, mx, my, mw); ctx.fillStyle = mg; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 3;
+    badge(ctx, 14.4, 14.4);
+    ctx.fillStyle = "#fff"; ctx.font = `700 6.4px ${DISPLAY_FONT}`; ctx.fillText("paperwallet", 10.2, 36.4);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = `500 1.55px ${MONO_FONT}`; ctx.fillText("SOLANA  ·  BACKUP WALLET", 10.4, 41.2);
+    pill(ctx, CARD_W - 10.4, 38.6, "MAINNET", true);
+  }
+
+  if (style === "warp") {
+    const cyy = CARD_H / 2, rnd = rng(0x3a2b);
+    glow(ctx, cx, cyy, 40, "rgba(153,69,255,0.35)");
+    // speed lines
+    for (let i = 0; i < 110; i++) {
+      const a = rnd() * Math.PI * 2, r0 = 9 + rnd() * 14, r1 = r0 + 8 + rnd() * 40;
+      ctx.strokeStyle = rnd() < 0.5 ? `rgba(190,140,255,${0.12 + rnd() * 0.4})` : `rgba(20,241,149,${0.10 + rnd() * 0.35})`;
+      ctx.lineWidth = 0.07 + rnd() * 0.16;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0 * 1.6, cyy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1 * 1.6, cyy + Math.sin(a) * r1); ctx.stroke();
+    }
+    // tunnel frames
+    for (let i = 0; i < 11; i++) {
+      const w = 118 * Math.pow(0.72, i); if (w < 11) break;
+      const h = w * (CARD_H / CARD_W), t = i / 10;
+      rr(ctx, cx - w / 2, cyy - h / 2, w, h, Math.max(1, w * 0.045));
+      const g = ctx.createLinearGradient(cx - w / 2, cyy + h / 2, cx + w / 2, cyy - h / 2);
+      g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN);
+      ctx.save(); ctx.strokeStyle = g; ctx.shadowColor = i % 2 ? "rgba(153,69,255,0.9)" : "rgba(20,241,149,0.8)"; ctx.shadowBlur = 3;
+      ctx.globalAlpha = 0.95 - t * 0.55; ctx.lineWidth = 0.55 - t * 0.38; ctx.stroke(); ctx.restore();
+    }
+    const hole = ctx.createRadialGradient(cx, cyy, 2, cx, cyy, 17); hole.addColorStop(0, "rgba(5,3,12,1)"); hole.addColorStop(0.75, "rgba(5,3,12,0.92)"); hole.addColorStop(1, "rgba(5,3,12,0)");
+    ctx.fillStyle = hole; ctx.fillRect(0, 0, CARD_W, CARD_H);
+    glow(ctx, cx, cyy - 1, 15, "rgba(20,241,149,0.22)");
+    ctx.save(); ctx.shadowColor = "rgba(20,241,149,0.85)"; ctx.shadowBlur = 6;
+    const w = 20, mh = w * 0.155 * 3 + w * 0.085 * 2;
+    const mg = ctx.createLinearGradient(cx - w / 2, cyy + mh / 2, cx + w / 2, cyy - mh / 2); mg.addColorStop(0, SOL_PURPLE); mg.addColorStop(1, SOL_GREEN);
+    logoPath(ctx, cx - w / 2, cyy - mh / 2 - 1.5, w); ctx.fillStyle = mg; ctx.fill(); ctx.restore();
+    const band = ctx.createLinearGradient(0, 38, 0, CARD_H); band.addColorStop(0, "rgba(5,3,12,0)"); band.addColorStop(0.35, "rgba(5,3,12,0.92)"); band.addColorStop(1, "rgba(5,3,12,0.95)");
+    ctx.fillStyle = band; ctx.fillRect(0, 38, CARD_W, CARD_H - 38);
+    ctx.fillStyle = "#fff"; ctx.font = `700 4.9px ${DISPLAY_FONT}`; ctx.textAlign = "center"; ctx.fillText("paperwallet", cx, 45.6);
+    ctx.textAlign = "left";
+    badge(ctx, 9.4, 9.4);
+    pill(ctx, CARD_W - 5.5, 4.4, "MAINNET", true);
+    ctx.fillStyle = "rgba(20,241,149,0.85)"; ctx.font = `500 1.5px ${MONO_FONT}`; ctx.textAlign = "center";
+    ctx.fillText("SOLANA  ·  SEED PHRASE BACKUP", cx, 49.6); ctx.textAlign = "left";
+    frameLine(ctx);
+  }
+
   if (style === "minimal") {
     glow(ctx, cx - 8, CARD_H / 2 - 4, 30, "rgba(153,69,255,0.22)");
     glow(ctx, cx + 10, CARD_H / 2 + 2, 28, "rgba(20,241,149,0.12)");
@@ -312,22 +500,6 @@ export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
     tg.addColorStop(0, "#E4CCFF"); tg.addColorStop(0.5, "#FFFFFF"); tg.addColorStop(1, "#BFFFE6");
     ctx.fillStyle = tg; ctx.font = `500 4.8px ${DISPLAY_FONT}`;
     spaced(ctx, "paperwallet", cx, 41.2, 0.5);
-    drawCoin(ctx, CARD_W - 9.5, CARD_H - 9.5, 3.6);
-    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `700 1.6px ${MONO_FONT}`; ctx.textAlign = "center";
-    ctx.fillText("SOL", CARD_W - 9.5, CARD_H - 3.9); ctx.textAlign = "left";
-  }
-
-  if (style === "ripple") {
-    glow(ctx, cx, CARD_H / 2, 34, "rgba(153,69,255,0.20)");
-    glow(ctx, cx + 4, CARD_H / 2 + 3, 22, "rgba(20,241,149,0.14)");
-    ripples(ctx, 128, 90, 0.55, true);
-    // knock out the middle so the logo sits in calm space
-    const k = ctx.createRadialGradient(cx, CARD_H / 2 - 1, 4, cx, CARD_H / 2 - 1, 17);
-    k.addColorStop(0, "rgba(8,8,14,0.96)"); k.addColorStop(1, "rgba(8,8,14,0)");
-    ctx.fillStyle = k; ctx.fillRect(0, 0, CARD_W, CARD_H);
-    drawMark(ctx, cx - 7, 17, 14, style);
-    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `500 3.6px ${DISPLAY_FONT}`;
-    spaced(ctx, "paperwallet", cx, 38.6, 0.3);
     drawCoin(ctx, CARD_W - 9.5, CARD_H - 9.5, 3.6);
     ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `700 1.6px ${MONO_FONT}`; ctx.textAlign = "center";
     ctx.fillText("SOL", CARD_W - 9.5, CARD_H - 3.9); ctx.textAlign = "left";

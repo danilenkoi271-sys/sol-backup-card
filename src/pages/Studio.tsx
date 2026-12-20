@@ -70,7 +70,7 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-x-1 gap-y-1">
         {STYLES.map((s) => (
           <button key={s.id} onClick={() => { setStyle(s.id); setFlipped(false); }} className={`rounded-full px-3.5 py-1.5 text-xs transition ${style === s.id ? "bg-white/12 text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</button>
         ))}
