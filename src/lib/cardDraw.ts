@@ -17,8 +17,14 @@ export const DISPLAY_FONT = '"Space Grotesk", system-ui, sans-serif';
 export const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
 
 export type CardStyle = "centurion" | "platinum" | "violet" | "ivory" | "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
-/** looks made for a printed card: flat colour, fine detail, no glow */
 export const STYLES: { id: CardStyle; label: string }[] = [
+  { id: "solana", label: "horizon" },
+  { id: "sunset", label: "sunset" },
+  { id: "circuit", label: "circuit" },
+  { id: "aurora", label: "aurora" },
+  { id: "warp", label: "warp" },
+  { id: "holo", label: "holo" },
+  { id: "terminal", label: "terminal" },
   { id: "centurion", label: "black metal" },
   { id: "platinum", label: "platinum" },
   { id: "violet", label: "violet" },

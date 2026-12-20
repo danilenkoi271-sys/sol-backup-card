@@ -17,7 +17,7 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [style, setStyle] = useState<CardStyle>("centurion");
+  const [style, setStyle] = useState<CardStyle>("solana");
   const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
