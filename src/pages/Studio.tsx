@@ -17,7 +17,7 @@ export default function Studio() {
   const back = useRef<HTMLCanvasElement>(null);
   const [phrase, setPhrase] = useState("");
   const [path, setPath] = useState<PathCode>(0);
-  const [style, setStyle] = useState<CardStyle>("solana");
+  const [style, setStyle] = useState<CardStyle>("centurion");
   const [madeBits, setMadeBits] = useState<Uint8Array | null>(null);
   const [made, setMade] = useState<{ address: string; ok: boolean; words: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -35,11 +35,11 @@ export default function Studio() {
     let live = true;
     loadFonts().then(() => {
       if (!live) return;
-      if (front.current) drawFront(front.current, style);
+      if (front.current) drawFront(front.current, style, made?.address ?? (valid ? address : undefined));
       if (back.current) drawBack(back.current, { bits });
     });
     return () => { live = false; };
-  }, [bits, style]);
+  }, [bits, style, made, valid, address]);
 
   async function make() {
     setError(""); setBusy(true);

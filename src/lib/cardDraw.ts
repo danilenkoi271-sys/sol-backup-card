@@ -16,15 +16,13 @@ export const INK = "#0A0A0F";
 export const DISPLAY_FONT = '"Space Grotesk", system-ui, sans-serif';
 export const MONO_FONT = '"JetBrains Mono", ui-monospace, monospace';
 
-export type CardStyle = "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
+export type CardStyle = "centurion" | "platinum" | "violet" | "ivory" | "solana" | "sunset" | "circuit" | "aurora" | "warp" | "minimal" | "terminal" | "holo";
+/** looks made for a printed card: flat colour, fine detail, no glow */
 export const STYLES: { id: CardStyle; label: string }[] = [
-  { id: "solana", label: "horizon" },
-  { id: "sunset", label: "sunset" },
-  { id: "circuit", label: "circuit" },
-  { id: "aurora", label: "aurora" },
-  { id: "warp", label: "warp" },
-  { id: "holo", label: "holo" },
-  { id: "terminal", label: "terminal" },
+  { id: "centurion", label: "black metal" },
+  { id: "platinum", label: "platinum" },
+  { id: "violet", label: "violet" },
+  { id: "ivory", label: "ivory" },
 ];
 
 type Ctx = CanvasRenderingContext2D;
@@ -36,7 +34,7 @@ export function newCardCanvas(): HTMLCanvasElement {
   return c;
 }
 
-const BG: Record<CardStyle, string> = { solana: INK, sunset: "#0C0520", circuit: "#060910", aurora: "#07060C", warp: "#05030C", minimal: INK, terminal: "#04080A", holo: "#07070D" };
+const BG: Record<CardStyle, string> = { centurion: "#0B0B0E", platinum: "#C9CBD3", violet: "#25104F", ivory: "#F3F2EE", solana: INK, sunset: "#0C0520", circuit: "#060910", aurora: "#07060C", warp: "#05030C", minimal: INK, terminal: "#04080A", holo: "#07070D" };
 
 function begin(c: HTMLCanvasElement, style: CardStyle) {
   const ctx = c.getContext("2d")!;
@@ -191,12 +189,135 @@ function stars(ctx: Ctx, rnd: () => number, n: number, maxY: number) {
   for (let i = 0; i < n; i++) { ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.5})`; ctx.fillRect(rnd() * CARD_W, rnd() * maxY, 0.22, 0.22); }
 }
 
+// ───────── physical-card furniture ─────────
+
+function spacedL(ctx: Ctx, text: string, x: number, y: number, spacing: number) {
+  let cx = x;
+  for (const ch of text) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + spacing; }
+  return cx - x - spacing;
+}
+
+/** raised lettering: light edge one side, shade the other */
+function embossed(ctx: Ctx, text: string, x: number, y: number, font: string, color: string, spacing: number, onLight: boolean) {
+  ctx.font = font; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = onLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.85)"; spacedL(ctx, text, x + 0.09, y + 0.11, spacing);
+  ctx.fillStyle = onLight ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.32)"; spacedL(ctx, text, x - 0.05, y - 0.06, spacing);
+  ctx.fillStyle = color; return spacedL(ctx, text, x, y, spacing);
+}
+
+function brushed(ctx: Ctx, onLight: boolean, seed: number) {
+  const r = rng(seed);
+  ctx.lineCap = "butt";
+  for (let i = 0; i < 2600; i++) {
+    const y = r() * CARD_H, x = r() * CARD_W, len = 8 + r() * 55;
+    ctx.strokeStyle = (onLight ? r() < 0.5 : r() < 0.7) ? `rgba(255,255,255,${0.02 + r() * 0.05})` : `rgba(0,0,0,${0.03 + r() * 0.07})`;
+    ctx.lineWidth = 0.05 + r() * 0.05;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+  }
+}
+
+function sheen(ctx: Ctx, a: number) {
+  const g = ctx.createLinearGradient(0, CARD_H, CARD_W, 0);
+  g.addColorStop(0.28, "rgba(255,255,255,0)"); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(0.72, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H);
+}
+
+function emvChip(ctx: Ctx, x: number, y: number, w = 10.4, h = 8) {
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, "#F1D98F"); g.addColorStop(0.5, "#C9A24E"); g.addColorStop(1, "#E9CE80");
+  rr(ctx, x, y, w, h, 1.3); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(70,48,12,0.6)"; ctx.lineWidth = 0.14; ctx.lineCap = "butt";
+  ctx.beginPath();
+  for (const f of [0.33, 0.67]) { ctx.moveTo(x, y + h * f); ctx.lineTo(x + w * 0.3, y + h * f); ctx.moveTo(x + w * 0.7, y + h * f); ctx.lineTo(x + w, y + h * f); }
+  ctx.moveTo(x + w * 0.3, y); ctx.lineTo(x + w * 0.3, y + h); ctx.moveTo(x + w * 0.7, y); ctx.lineTo(x + w * 0.7, y + h);
+  ctx.stroke();
+  rr(ctx, x + w * 0.3, y + h * 0.33, w * 0.4, h * 0.34, 0.5); ctx.stroke();
+  rr(ctx, x, y, w, h, 1.3); ctx.lineWidth = 0.22; ctx.stroke();
+}
+
+function contactless(ctx: Ctx, x: number, y: number, s: number, color: string) {
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.13; ctx.lineCap = "round";
+  for (let i = 1; i <= 4; i++) { ctx.beginPath(); ctx.arc(x - s * 0.55, y, s * (0.22 + i * 0.2), -0.78, 0.78); ctx.stroke(); }
+}
+
+/** two overlapping discs, the "network" mark in the corner: purple + green */
+function network(ctx: Ctx, cx: number, cy: number, r: number, _onLight: boolean, labelColor: string) {
+  const x1 = cx - r * 0.55, x2 = cx + r * 0.55;
+  ctx.fillStyle = SOL_PURPLE; ctx.beginPath(); ctx.arc(x1, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = SOL_GREEN; ctx.beginPath(); ctx.arc(x2, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(x1, cy, r, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#3C9DF0"; ctx.beginPath(); ctx.arc(x2, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = labelColor; ctx.font = `700 1.5px ${MONO_FONT}`; ctx.textAlign = "center";
+  ctx.fillText("SOL", cx, cy + r + 2.5); ctx.textAlign = "left";
+}
+
+function cardNumber(address?: string) {
+  const a = address ?? "";
+  return a.length >= 8 ? `${a.slice(0, 4)}  ••••  ••••  ${a.slice(-4)}` : "SOL0  ••••  ••••  0000";
+}
+
+function markFoil(ctx: Ctx, x: number, y: number, w: number, dark = false) {
+  const h = logoPath(ctx, x, y, w);
+  const g = ctx.createLinearGradient(x, y + h, x + w, y);
+  if (dark) { g.addColorStop(0, "#6B2FD6"); g.addColorStop(1, "#0BBF77"); } else { g.addColorStop(0, SOL_PURPLE); g.addColorStop(1, SOL_GREEN); }
+  ctx.fillStyle = g; ctx.fill();
+}
+
+function drawPhysical(ctx: Ctx, style: CardStyle, address?: string) {
+  const light = style === "platinum" || style === "ivory";
+  const ink = light ? "#1C1C24" : style === "violet" ? "#F4EEFF" : "#D6D6DE";
+  const dim = light ? "rgba(28,28,36,0.55)" : "rgba(255,255,255,0.5)";
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+
+  // ground
+  if (style === "centurion") {
+    const g = ctx.createLinearGradient(0, 0, 0, CARD_H); g.addColorStop(0, "#15151A"); g.addColorStop(1, "#08080B");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H); brushed(ctx, false, 11); sheen(ctx, 0.07);
+  } else if (style === "platinum") {
+    const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H); g.addColorStop(0, "#E4E5EA"); g.addColorStop(0.5, "#C4C6CE"); g.addColorStop(1, "#D6D8DE");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H); brushed(ctx, true, 29); sheen(ctx, 0.35);
+  } else if (style === "violet") {
+    const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H); g.addColorStop(0, "#2D1368"); g.addColorStop(1, "#1C0A44");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H);
+    // tone-on-tone mark, like a watermark
+    logoPath(ctx, 38, -2, 70); ctx.fillStyle = "rgba(255,255,255,0.04)"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 0.15; ctx.stroke();
+    sheen(ctx, 0.05);
+  } else {
+    ctx.fillStyle = "#F3F2EE"; ctx.fillRect(0, 0, CARD_W, CARD_H);
+    const r = rng(5); ctx.fillStyle = "rgba(0,0,0,0.035)";
+    for (let i = 0; i < 1400; i++) ctx.fillRect(r() * CARD_W, r() * CARD_H, 0.12, 0.12);
+  }
+
+  if (style !== "ivory") {
+    // brand, top-left
+    markFoil(ctx, 6.2, 6, 11.5, light && style === "platinum");
+    embossed(ctx, "PAPERWALLET", 20.6, 11.3, `500 3.1px ${DISPLAY_FONT}`, ink, 0.95, light);
+    emvChip(ctx, 6.2, 21);
+    contactless(ctx, 24.6, 25, 3.4, dim);
+    embossed(ctx, cardNumber(address), 6.2, 37.4, `500 3.3px ${MONO_FONT}`, ink, 0.5, light);
+    embossed(ctx, "MEMBER SINCE 26     VALID THRU ∞", 6.4, 42.6, `500 1.5px ${MONO_FONT}`, dim, 0.35, light);
+    embossed(ctx, "SEED PHRASE BACKUP", 6.2, 48.2, `500 2.5px ${DISPLAY_FONT}`, ink, 0.7, light);
+    network(ctx, CARD_W - 11.6, CARD_H - 14, 4.2, light, dim);
+  } else {
+    markFoil(ctx, 6.2, 6.2, 10.5, true);
+    contactless(ctx, CARD_W - 6.6, 10, 3.6, "rgba(28,28,36,0.7)");
+    emvChip(ctx, 6.2, 21.5);
+    ctx.fillStyle = "rgba(28,28,36,0.5)"; ctx.font = `500 1.8px ${MONO_FONT}`;
+    spacedL(ctx, cardNumber(address), 6.2, 36.4, 0.45);
+    ctx.fillStyle = "#14141A"; ctx.font = `700 8.6px ${DISPLAY_FONT}`;
+    spacedL(ctx, "paperwallet", 5.6, 47.4, -0.15);
+    network(ctx, CARD_W - 11.6, CARD_H - 14, 4.2, true, "rgba(28,28,36,0.55)");
+  }
+}
+
 // ───────────────────────── FRONT ─────────────────────────
 
-export function drawFront(c: HTMLCanvasElement, style: CardStyle = "minimal") {
+export function drawFront(c: HTMLCanvasElement, style: CardStyle = "centurion", address?: string) {
   const ctx = begin(c, style);
   const cx = CARD_W / 2;
   ctx.textBaseline = "alphabetic";
+  if (style === "centurion" || style === "platinum" || style === "violet" || style === "ivory") { drawPhysical(ctx, style, address); return; }
 
   if (style === "solana") {
     const HZ = 30; // horizon
